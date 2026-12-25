@@ -1,4 +1,4 @@
-name = "uno-game-server"
+name = "revengo-game-server"
 main = "src/index.ts"
 compatibility_date = "2026-04-28"
 
@@ -47,14 +47,11 @@ simple = { limit = 1500, period = 60 }
 # without them /health reports voice:false and voice-join answers
 # voice-unavailable.
 [vars]
-SUPABASE_URL = "https://djzqoccutacfueuadflw.supabase.co"
-SUPABASE_ANON_KEY = "sb_publishable_YcRHugf7xAe9xGCquvAxyQ_85sBcPsi"
-REALTIMEKIT_ACCOUNT_ID = "1d8c38c6c9efdd5a2d4bf620eb058f9d"
-REALTIMEKIT_PRESET = "group_call_participant"
-REALTIMEKIT_HOST_PRESET = "group_call_host"
+SUPABASE_URL = "https://jaztdlfpxbwinvacqxth.supabase.co"
+SUPABASE_ANON_KEY = "sb_publishable_h0ZDGDbXzW8qSuMzf3dTiA_XQB2NLhl"
 
 # Daily reminders (src/push.ts): every hour, send the reminders that are due.
 # Needs the VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY secrets (scripts/vapid-keys.mjs)
 # and SUPABASE_SERVICE_KEY; without them the run does nothing and /health says push:false.
 [triggers]
-crons = ["0 * * * *"]
+crons = []
