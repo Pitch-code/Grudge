@@ -20,13 +20,13 @@ import { siDiscord, siGithub, siInstagram, siTelegram } from 'simple-icons'
     <span class="sf-divider" aria-hidden="true"></span>
 
     <div class="sf-socials">
-      <a href="https://discord.gg/4hwKGhJak9" target="_blank" rel="noopener noreferrer" class="sf-social sf-discord" aria-label="Open Mercy on Discord">
+      <a href="https://discord.gg/4hwKGhJak9" target="_blank" rel="noopener noreferrer" class="sf-social sf-discord" aria-label="Revengo on Discord">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path :d="siDiscord.path" /></svg>
       </a>
-      <a href="https://t.me/openmercy" target="_blank" rel="noopener noreferrer" class="sf-social sf-telegram" aria-label="Open Mercy on Telegram">
+      <a href="https://t.me/openmercy" target="_blank" rel="noopener noreferrer" class="sf-social sf-telegram" aria-label="Revengo on Telegram">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path :d="siTelegram.path" /></svg>
       </a>
-      <a href="https://www.instagram.com/openmercyy" target="_blank" rel="noopener noreferrer" class="sf-social sf-instagram" aria-label="Open Mercy on Instagram">
+      <a href="https://www.instagram.com/openmercyy" target="_blank" rel="noopener noreferrer" class="sf-social sf-instagram" aria-label="Revengo on Instagram">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <defs>
             <linearGradient id="sf-instagram" x1="0" y1="1" x2="1" y2="0">
@@ -39,7 +39,7 @@ import { siDiscord, siGithub, siInstagram, siTelegram } from 'simple-icons'
           </defs>
           <path :d="siInstagram.path" /></svg>
       </a>
-      <a href="https://github.com/alii13/open-mercy" target="_blank" rel="noopener noreferrer" class="sf-social sf-github" aria-label="Open Mercy's code on GitHub">
+      <a href="https://github.com/alii13/open-mercy" target="_blank" rel="noopener noreferrer" class="sf-social sf-github" aria-label="Revengo's code on GitHub">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path :d="siGithub.path" /></svg>
       </a>
     </div>

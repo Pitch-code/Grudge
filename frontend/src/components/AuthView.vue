@@ -8,8 +8,8 @@
 
       <header v-if="!embedded" class="auth-header">
         <h1 class="auth-brand">
-          <span class="auth-brand-uno">OPEN</span>
-          <span class="auth-brand-nomercy">MERCY</span>
+          <span class="auth-brand-uno">REVEN</span>
+          <span class="auth-brand-nomercy">GO</span>
         </h1>
         <p class="auth-tagline">
           {{ mode === 'claim' ? 'Keep your stats forever'
@@ -364,7 +364,7 @@ async function handleProvider(provider: NativeProvider) {
       const account = provider === 'apple' ? 'Apple ID' : 'Google account'
       googleTaken.value = true
       error.value = result.error === 'email_exists'
-        ? `The email on that ${account} already has an Open Mercy account. Sign in with it instead.`
+        ? `The email on that ${account} already has an Revengo account. Sign in with it instead.`
         : `That ${account} already belongs to another player.`
       pendingProvider.value = null
     } else {

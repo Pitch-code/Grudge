@@ -1,5 +1,5 @@
 /**
- * Tells iPhone players when the App Store has a newer Open Mercy.
+ * Tells iPhone players when the App Store has a newer Revengo.
  *
  * The app bundles its web code, so a player keeps the old game until they
  * install an update, and iOS automatic updates are off for some of them.

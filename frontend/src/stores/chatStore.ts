@@ -88,7 +88,7 @@ export const useChatStore = defineStore('chat', () => {
     const theyAreTyping = ref(false)
     /** The friend has this chat open right now. */
     const friendHere = ref(false)
-    /** The friend is anywhere in Open Mercy right now; null until their channel answers. */
+    /** The friend is anywhere in Revengo right now; null until their channel answers. */
     const friendOnline = ref<boolean | null>(null)
     /**
      * Whether the open chat's friend has a device key, so a message can be

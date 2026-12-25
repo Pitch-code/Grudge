@@ -244,7 +244,7 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 
-/* Friend chat is Open Mercy red. */
+/* Friend chat is Revengo red. */
 .lt--chat {
   --lt-accent: var(--color-alert);
 }

@@ -62,7 +62,7 @@ function drawDangerTape(ctx: CanvasRenderingContext2D, x: number, y: number, w: 
 }
 
 function drawTitle(ctx: CanvasRenderingContext2D) {
-    // OPEN MERCY logo, large
+    // REVENGO logo, large
     ctx.save()
     ctx.textAlign = 'center'
     ctx.textBaseline = 'top'
@@ -210,8 +210,8 @@ export async function shareOrDownload(blob: Blob, filename = 'open-mercy-win.png
         try {
             await navAny.share({
                 files: [file],
-                title: 'Open Mercy',
-                text: 'I just won at Open Mercy.',
+                title: 'Revengo',
+                text: 'I just won at Revengo.',
             })
             return true
         } catch {

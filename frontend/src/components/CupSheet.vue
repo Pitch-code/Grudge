@@ -65,7 +65,7 @@
             </p>
             <p>The prizes are the medals and the 2x hours. There is no cash prize.</p>
             <p>We remove accounts that cheat or farm points, and the next player moves up.</p>
-            <p>Open Mercy runs the Mercy Cup. Apple is not a sponsor and is not involved in any way.</p>
+            <p>Revengo runs the Mercy Cup. Apple is not a sponsor and is not involved in any way.</p>
           </section>
         </div>
       </div>

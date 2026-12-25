@@ -48,7 +48,7 @@ interface ToolInfo {
     inputSchema: JsonSchema
 }
 
-const HOW_TO_PLAY = `Open Mercy — how to play (you only need this to play *well*; you can play
+const HOW_TO_PLAY = `Revengo — how to play (you only need this to play *well*; you can play
 *legally* just by picking from \`legal_moves\` in get_state).
 
 Goal: be the first to empty your hand. If your hand ever reaches 25 cards you are
@@ -302,7 +302,7 @@ export function registerMcpTools(pinia: Pinia): void {
     const all: ToolDef[] = [
         {
             name: 'how_to_play',
-            description: 'Return a primer on Open Mercy rules, card types, and basic tactics.',
+            description: 'Return a primer on Revengo rules, card types, and basic tactics.',
             inputSchema: noArgs,
             handler: async () => ({ guide: HOW_TO_PLAY }),
         },

@@ -107,7 +107,7 @@ export function statusLabel(m: ChatMessage): { text: string; seen: boolean; fail
     if (!m.from_me) return null
     if (m.state === 'failed') {
         const text = m.error === 'rate_limited' ? 'Not sent. Slow down a moment'
-            : m.error === 'no_device' ? 'Not sent. They need to open Open Mercy first'
+            : m.error === 'no_device' ? 'Not sent. They need to open Revengo first'
             : m.error === 'waiting' ? 'Not sent. They have to accept your first message'
             : m.error === 'blocked' ? "Not sent. You can't message this player"
             : m.error === 'daily_limit' ? "Not sent. That's enough new people for today"

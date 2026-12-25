@@ -16,7 +16,7 @@ export const LANDING_FAQS: readonly { q: string; a: string; webOnly?: true }[] =
   {
     webOnly: true,
     q: 'Can I play UNO No Mercy online for free?',
-    a: 'Yes. Open Mercy plays by the UNO No Mercy rules and is free in your browser, with friends or against the computer. It is an independent game, not the official UNO app.',
+    a: 'Yes. Revengo plays by the UNO No Mercy rules and is free in your browser, with friends or against the computer. It is an independent game, not the official UNO app.',
   },
   {
     q: 'How many players are supported?',
@@ -29,7 +29,7 @@ export const LANDING_FAQS: readonly { q: string; a: string; webOnly?: true }[] =
   {
     webOnly: true,
     q: 'Is there an iPhone app?',
-    a: 'Yes. Open Mercy is a free app on the App Store, with the same rooms, bots and daily deal as the website. On Android it runs in the browser.',
+    a: 'Yes. Revengo is a free app on the App Store, with the same rooms, bots and daily deal as the website. On Android it runs in the browser.',
   },
   {
     q: 'Does the game include Draw 6 and Draw 10?',
@@ -45,8 +45,8 @@ export const LANDING_FAQS: readonly { q: string; a: string; webOnly?: true }[] =
   },
   {
     webOnly: true,
-    q: 'Is Open Mercy an official UNO or Mattel game?',
-    a: "No. Open Mercy is an independent game. Its ruleset was popularized by Mattel's UNO Show 'Em No Mercy® card game, but this project is not affiliated with, endorsed by, or associated with Mattel or the official UNO brand.",
+    q: 'Is Revengo an official UNO or Mattel game?',
+    a: "No. Revengo is an independent game. Its ruleset was popularized by Mattel's UNO Show 'Em No Mercy® card game, but this project is not affiliated with, endorsed by, or associated with Mattel or the official UNO brand.",
   },
 ]
 

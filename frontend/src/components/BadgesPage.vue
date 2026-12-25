@@ -204,8 +204,8 @@ async function share() {
   const b = tierOf(sel.value)
   const url = `${location.origin}/badges/${badgeSlug(b)}`
   const text = stateOf(sel.value) === 'locked'
-    ? `On my way to ${b.title} on Open Mercy. Come try and stop me. ${url}`
-    : `Just hit ${b.title} on Open Mercy, tier ${b.tier} of 20. Bet you can't catch me. ${url}`
+    ? `On my way to ${b.title} on Revengo. Come try and stop me. ${url}`
+    : `Just hit ${b.title} on Revengo, tier ${b.tier} of 20. Bet you can't catch me. ${url}`
   if ((await shareText(text)) === 'copied') {
     copied.value = true
     setTimeout(() => { copied.value = false }, 2000)
