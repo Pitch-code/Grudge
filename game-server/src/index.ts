@@ -179,6 +179,7 @@ function corsOrigin(req: Request): string | null {
     const origin = req.headers.get('Origin')
     if (!origin) return null
     if (origin === 'https://improved-bassoon-qv9pgjw9v6qpf69r9-5173.app.github.dev') return origin
+    if (origin === 'https://revengo.veerar77.workers.dev') return origin
     if (/^http:\/\/localhost(:\d+)?$/.test(origin)) return origin
     // The iOS and Android apps: Capacitor serves the bundled web build from these.
     if (origin === 'capacitor://localhost' || origin === 'https://localhost') return origin
