@@ -17,7 +17,6 @@
     <meta name="description" content="Play UNO No Mercy online, free in your browser. Rooms for up to 20 friends, eight bots to beat, Draw 10, stacking and the 25-card mercy rule. No download." />
     <meta name="keywords" content="open mercy, open mercy online, open mercy card game, brutal card game online, stacking card game, draw 6, draw 10, color roulette, mercy rule card game, free card game multiplayer" />
     <meta name="author" content="alii13" />
-    <link rel="canonical" href="https://open-mercy.com/" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -135,12 +134,9 @@
         whenEngaged(function () {
           var gaLoader = document.createElement('script');
           gaLoader.async = true;
-          gaLoader.src = 'https://www.googletagmanager.com/gtag/js?id=G-HF9GCTVQ7J';
           document.head.appendChild(gaLoader);
         });
         gtag('js', new Date());
-        gtag('config', 'G-HF9GCTVQ7J');
-        gtag('config', 'AW-18192424425');
       }
 
       // Google Ads conversion tracking on click
@@ -152,7 +148,7 @@
         };
         if (!GA_ENABLED) { callback(); return false; }
         gtag('event', 'conversion', {
-          'send_to': 'AW-18192424425/-S5SCMTPnbQcEOm76eJD',
+          'send_to': '',
           'value': 1.0,
           'currency': 'INR',
           'event_callback': callback
