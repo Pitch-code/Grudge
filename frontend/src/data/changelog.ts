@@ -191,7 +191,6 @@ export const CHANGELOG: ChangelogEntry[] = [
         tag: 'NEW',
         title: 'Get MercyDeck on your iPhone',
         body: "MercyDeck is now on the App Store, free. Get it on your iPhone, and if you like it, leave a quick rating. Each one helps more players find the game.",
-        cta: { label: 'GET THE IPHONE APP', href: 'https://apps.apple.com/app/open-mercy-online-card-game/id6834576193' },
     },
     {
         id: '2026-11-17',

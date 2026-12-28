@@ -25,6 +25,7 @@ function write(key: string, value: string): void {
  * not a home-screen web app. The app is iPhone only, so iPads are left out.
  */
 export function isIPhoneBrowser(nav: { userAgent: string; standalone?: boolean }, native: boolean): boolean {
+  return false
     return !native && nav.standalone !== true && /iPhone|iPod/.test(nav.userAgent)
 }
 

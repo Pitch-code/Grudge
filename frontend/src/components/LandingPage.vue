@@ -75,7 +75,7 @@
           </Button>
           <!-- Apple's own artwork, unaltered, as its badge rules require. An invite keeps one action. -->
           <a
-            v-if="showAppBadge && !inviteCode"
+            v-if="false"
             class="app-badge"
             href="https://apps.apple.com/app/open-mercy-online-card-game/id6834576193"
             target="_blank"
@@ -85,6 +85,7 @@
             <img :src="appStoreBadge" alt="Download on the App Store" width="120" height="40" />
           </a>
         </div>
+        <p class="no-login-note">No login needed. Play instantly.</p>
         <!-- Hidden below a floor and until the SQL exists; see useSitePulse. -->
         <p v-if="pulse.show.value" class="hero-pulse">
           <span class="live-dot" aria-hidden="true" />{{ pulse.players.value.toLocaleString() }} PLAYERS · {{ pulse.games.value.toLocaleString() }} GAMES THIS WEEK
@@ -985,4 +986,9 @@ function runHeroChoreography() {
     display: none;
   }
 }
+</style>
+
+<style scoped>
+.wm-strike { display: none; }
+.no-login-note { margin: 8px 0 0; font-size: 13px; opacity: .75; text-align: center; }
 </style>

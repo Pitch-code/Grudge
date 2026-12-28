@@ -15,8 +15,8 @@
 export const LANDING_FAQS: readonly { q: string; a: string; webOnly?: true }[] = [
   {
     webOnly: true,
-    q: 'Can I play UNO No Mercy online for free?',
-    a: 'Yes. MercyDeck plays by the UNO No Mercy rules and is free in your browser, with friends or against the computer. It is an independent game, not the official UNO app.',
+    q: 'Can I play MercyDeck online for free?',
+    a: 'Yes. MercyDeck is free in your browser, with friends or against the computer. It is an independent game, not the official UNO app.',
   },
   {
     q: 'How many players are supported?',
