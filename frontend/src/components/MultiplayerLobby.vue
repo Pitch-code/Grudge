@@ -394,6 +394,7 @@
 
         <!-- The table: who is here, who is missing, and when it deals - one
              surface, cyan-zoned like every multiplayer element. -->
+        <GrudgeBook />
         <section class="table-card">
           <div class="table-head">
             <span class="table-label">AT THE TABLE</span>
@@ -669,6 +670,7 @@
 </template>
 
 <script setup lang="ts">
+import GrudgeBook from './GrudgeBook.vue'
 import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch } from 'vue'
 import { ArrowRight, Bot, Check, ChevronDown, ChevronRight, Copy, Flame, Hash, HelpCircle, Info, Menu as MenuIcon, Pencil, Send, Share2, Shield, ShieldCheck, Users, Volume1, VolumeX, X } from 'lucide-vue-next'
 import { useRetentionStore } from '../stores/retentionStore'

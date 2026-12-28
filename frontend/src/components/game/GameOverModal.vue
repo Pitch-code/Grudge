@@ -77,6 +77,7 @@
 
         <!-- Share row (win only — sharing a loss is tone-deaf, and a practice
              win is not a win anyone else can check) -->
+        <DareLink v-if="!practice && !dare" :won="isWinner" />
         <div v-if="isWinner && !practice && !dare" class="share-row">
           <button
             class="share-btn share-x"
@@ -229,6 +230,7 @@
 </template>
 
 <script setup lang="ts">
+import DareLink from '../DareLink.vue'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import gsap from 'gsap'
 import { ArrowRight, Bell, Check, Flame, ImageDown, Send, Smartphone, Star, UserPlus } from 'lucide-vue-next'
