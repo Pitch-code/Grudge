@@ -44,7 +44,7 @@
       </div>
       <p v-if="chat.historyLoaded" class="ct-lock">
         <Lock :size="14" :stroke-width="2" aria-hidden="true" />
-        <span>Messages are end-to-end encrypted. No one outside this chat, not even Revengo, can read them. They disappear after 7 days.</span>
+        <span>Messages are end-to-end encrypted. No one outside this chat, not even MercyDeck, can read them. They disappear after 7 days.</span>
       </p>
 
       <TransitionGroup tag="div" class="ct-list" name="msg">

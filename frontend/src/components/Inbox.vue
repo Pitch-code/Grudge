@@ -38,7 +38,7 @@
             <span class="ib-icon" :class="`ib-icon--${selected.icon}`">
               <component :is="ICONS[selected.icon]" :size="20" :stroke-width="2" aria-hidden="true" />
             </span>
-            <span>From Revengo · {{ relativeTime(selected.sentAt) }}</span>
+            <span>From MercyDeck · {{ relativeTime(selected.sentAt) }}</span>
           </div>
           <h3 class="ib-detail-title">{{ selected.title }}</h3>
           <p class="ib-detail-body">{{ selected.body }}</p>
@@ -102,7 +102,7 @@ const ICONS: Record<InboxIcon, typeof Mail> = { cup: Trophy, news: Megaphone, ma
 const authStore = useAuthStore()
 const { messages, available } = useInbox()
 
-// What players did sits among the messages from Revengo. It is live, so the
+// What players did sits among the messages from MercyDeck. It is live, so the
 // bell lights the moment it happens. utils/notifications.ts has the kinds.
 const notifications = useNotificationStore()
 const social = useSocialStore()

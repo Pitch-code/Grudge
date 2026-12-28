@@ -1,5 +1,5 @@
 /**
- * Tells iPhone players when the App Store has a newer Revengo.
+ * Tells iPhone players when the App Store has a newer MercyDeck.
  *
  * The app bundles its web code, so a player keeps the old game until they
  * install an update, and iOS automatic updates are off for some of them.

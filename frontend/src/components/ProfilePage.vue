@@ -7,8 +7,8 @@
         <span class="pp-top-word" aria-hidden="true">BACK</span>
       </button>
       <a class="brand-mark" href="#" @click.prevent>
-        <span class="brand-mark-uno">REVEN</span>
-        <span class="brand-mark-nomercy">GO</span>
+        <span class="brand-mark-uno">MERCY</span>
+        <span class="brand-mark-nomercy">DECK</span>
       </a>
       <button
         v-if="p"

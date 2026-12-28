@@ -46,10 +46,10 @@ export function dareVerdict(name: string, theirs: DareRun, mine: DareRun): { tit
 
 /** What the sender sends with the link. */
 export function dareMessage(run: DareRun): string {
-    if (typeof run === 'number') return `I cleared today's Revengo deal in ${run} moves. You get the same cards. Can you do it in fewer?`
+    if (typeof run === 'number') return `I cleared today's MercyDeck deal in ${run} moves. You get the same cards. Can you do it in fewer?`
     return run === 'mercy'
-        ? "Mercy knocked me out of today's Revengo deal. You get the same cards. Can you clear it?"
-        : "Terminator beat me on today's Revengo deal. You get the same cards. Can you clear it?"
+        ? "Mercy knocked me out of today's MercyDeck deal. You get the same cards. Can you clear it?"
+        : "Terminator beat me on today's MercyDeck deal. You get the same cards. Can you clear it?"
 }
 
 /** The line under DARE A FRIEND on the sender's result screen. */
@@ -60,7 +60,7 @@ export function dareInvite(run: DareRun): string {
 
 /** What the friend sends back, with their own link. */
 export function replyMessage(theirs: DareRun, mine: DareRun): string {
-    const deal = "today's Revengo deal"
+    const deal = "today's MercyDeck deal"
     if (typeof mine !== 'number' && typeof theirs !== 'number') {
         return mine === 'mercy' && theirs === 'mercy'
             ? `Mercy got me too on ${deal}. Tomorrow's is a new shuffle.`

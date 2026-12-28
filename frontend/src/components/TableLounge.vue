@@ -96,7 +96,7 @@ function copyCode() {
 // own menu. Instagram has no web link for sending a URL, so only the phone
 // sheet can reach it.
 const shareAt = ref<Record<string, string> | null>(null)
-const inviteText = 'Join my Revengo table'
+const inviteText = 'Join my MercyDeck table'
 const shareLinks = computed(() => {
     const url = encodeURIComponent(props.inviteUrl ?? '')
     const text = encodeURIComponent(inviteText)

@@ -1,5 +1,10 @@
 name = "revengo"
 compatibility_date = "2026-06-01"
+workers_dev = true
+routes = [
+  { pattern = "mercydeck.com", custom_domain = true },
+  { pattern = "www.mercydeck.com", custom_domain = true }
+]
 
 [assets]
 directory = "./dist"

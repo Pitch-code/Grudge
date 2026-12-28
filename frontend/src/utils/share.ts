@@ -18,8 +18,8 @@ export function buildShareText(p: ShareInputs): string {
     if (p.max_stack_survived > 0) brags.push(`survived a +${p.max_stack_survived} stack 💀`)
     const brag = brags.length ? `${brags.join(' · ')} — ` : ''
     const challenge = p.isOwn
-        ? 'Think you can beat me at Revengo?'
-        : `Think you can beat ${p.username} at Revengo?`
+        ? 'Think you can beat me at MercyDeck?'
+        : `Think you can beat ${p.username} at MercyDeck?`
     return `${brag}${challenge} ${p.url}`
 }
 

@@ -6,7 +6,7 @@
         YOUR QUESTIONS, <span class="accent-blue">ANSWERED</span>
       </h2>
       <p class="section-desc" ref="faqDesc">
-        Everything about playing Revengo online, in one place.
+        Everything about playing MercyDeck online, in one place.
       </p>
 
       <div class="faq-list">

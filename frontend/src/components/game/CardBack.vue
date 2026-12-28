@@ -57,7 +57,7 @@
         stroke-width="4"
       />
 
-      <!-- REVENGO Text -->
+      <!-- MERCYDECK Text -->
       <text
         x="125" y="165"
         font-family="Black Ops One, cursive"
@@ -65,7 +65,7 @@
         style="fill: var(--card-back-accent, #ff3333)"
         text-anchor="middle"
         dominant-baseline="middle"
-      >REVEN</text>
+      >MERCY</text>
       <text 
         x="125" y="205" 
         font-family="Black Ops One, cursive" 
@@ -73,7 +73,7 @@
         fill="#e6e6e6"
         text-anchor="middle"
         dominant-baseline="middle"
-      >GO</text>
+      >DECK</text>
       
       <!-- Definitions -->
       <defs>

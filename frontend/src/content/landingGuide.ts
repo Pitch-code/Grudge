@@ -6,5 +6,5 @@ export const WEB_GUIDE_HTML = guideHtml
 // The rest of the app's copy hides `.guide-web` elements with CSS (LandingGuide.vue).
 export const APP_GUIDE_HTML = guideHtml.replace(
   /<h2 id="guide-heading"[^]*?<\/h2>/,
-  '<h2 id="guide-heading" class="guide-heading">WHAT IS <span class="accent-yellow">REVENGO?</span></h2>',
+  '<h2 id="guide-heading" class="guide-heading">WHAT IS <span class="accent-yellow">MERCYDECK?</span></h2>',
 )

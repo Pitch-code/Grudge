@@ -10,7 +10,7 @@
 
       <div class="rules-body">
         <p class="rules-goal">
-          Be the first to empty your hand. Revengo is brutal — penalties stack high
+          Be the first to empty your hand. MercyDeck is brutal — penalties stack high
           and if you ever hold <strong>25 cards</strong>, you're <strong>eliminated</strong>.
         </p>
 

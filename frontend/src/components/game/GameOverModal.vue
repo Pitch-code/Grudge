@@ -167,7 +167,7 @@
           <div class="claim-nudge-text">
             <span class="claim-nudge-title">
               <Star :size="14" :stroke-width="2" aria-hidden="true" />
-              RATE REVENGO
+              RATE MERCYDECK
             </span>
             <span class="claim-nudge-sub">A rating helps new players find the game on the App Store.</span>
           </div>
@@ -221,7 +221,7 @@
           <button v-if="isAnonymous && !claimSpotlight" class="link-btn upgrade-link" @click="$emit('upgrade-account')">Save your stats <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" /></button>
         </div>
         <a v-if="supportAsk" v-focus-ring class="support-badge" :href="SUPPORT_URL" target="_blank" rel="noopener" @click="track('support_tapped', { surface: 'game_over' })">
-          <img src="/bmc/button-black.png" width="157" height="44" alt="Buy me a coffee to keep Revengo free (opens in a new tab)" />
+          <img src="/bmc/button-black.png" width="157" height="44" alt="Buy me a coffee to keep MercyDeck free (opens in a new tab)" />
         </a>
       </div>
     </div>
@@ -542,7 +542,7 @@ async function shareWithImage(opts: { text: string; url: string; fallbackUrl: st
         try {
           await navAny.share({
             files: [file],
-            title: 'Revengo',
+            title: 'MercyDeck',
             text: `${opts.text}\n\n${opts.url}`,
           })
           return
@@ -560,8 +560,8 @@ async function shareWithImage(opts: { text: string; url: string; fallbackUrl: st
 
 const SITE_URL = 'https://open-mercy.com'
 const shareText = () => props.mode === 'mp'
-  ? 'Just destroyed my friends in Revengo. No mercy given. Play me if you dare.'
-  : 'Just destroyed the bot in Revengo. No mercy given. Play me if you dare.'
+  ? 'Just destroyed my friends in MercyDeck. No mercy given. Play me if you dare.'
+  : 'Just destroyed the bot in MercyDeck. No mercy given. Play me if you dare.'
 
 async function onShareWhatsApp() {
   if (sharingWhatsapp.value) return

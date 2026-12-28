@@ -62,7 +62,7 @@ function drawDangerTape(ctx: CanvasRenderingContext2D, x: number, y: number, w: 
 }
 
 function drawTitle(ctx: CanvasRenderingContext2D) {
-    // REVENGO logo, large
+    // MERCYDECK logo, large
     ctx.save()
     ctx.textAlign = 'center'
     ctx.textBaseline = 'top'
@@ -72,14 +72,14 @@ function drawTitle(ctx: CanvasRenderingContext2D) {
     ctx.fillStyle = '#ff2a2a'
     ctx.shadowColor = 'rgba(255, 42, 42, 0.7)'
     ctx.shadowBlur = 40
-    ctx.fillText('REVEN', W / 2, 140)
+    ctx.fillText('MERCY', W / 2, 140)
 
     // MERCY — smaller, gold
     ctx.shadowColor = 'rgba(255, 204, 0, 0.55)'
     ctx.shadowBlur = 25
     ctx.font = 'bold 96px "Black Ops One", Impact, sans-serif'
     ctx.fillStyle = '#ffcc00'
-    ctx.fillText('GO', W / 2, 400)
+    ctx.fillText('DECK', W / 2, 400)
     ctx.restore()
 }
 
@@ -210,8 +210,8 @@ export async function shareOrDownload(blob: Blob, filename = 'revengo-win.png'):
         try {
             await navAny.share({
                 files: [file],
-                title: 'Revengo',
-                text: 'I just won at Revengo.',
+                title: 'MercyDeck',
+                text: 'I just won at MercyDeck.',
             })
             return true
         } catch {

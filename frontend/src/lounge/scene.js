@@ -115,8 +115,8 @@ export async function createLounge({ canvas, overlay, artUrl, badgeUrl, reducedM
     g.lineWidth = 4; g.strokeStyle = accent; g.stroke()
     g.textAlign = 'center'; g.textBaseline = 'middle'
     if (wordmark) {
-      g.font = '42px "Black Ops One"'; g.fillStyle = accent; g.fillText('REVEN', 125, H / 2 - 10)
-      g.font = '32px "Black Ops One"'; g.fillStyle = '#e6e6e6'; g.fillText('GO', 125, H / 2 + 30)
+      g.font = '42px "Black Ops One"'; g.fillStyle = accent; g.fillText('MERCY', 125, H / 2 - 10)
+      g.font = '32px "Black Ops One"'; g.fillStyle = '#e6e6e6'; g.fillText('DECK', 125, H / 2 + 30)
     }
     g.restore()
     return H
@@ -169,7 +169,7 @@ export async function createLounge({ canvas, overlay, artUrl, badgeUrl, reducedM
     g.beginPath(); g.arc(0, 0, KEEP_OUT * 100 - 8, 0, Math.PI * 2); g.stroke(); g.setLineDash([])
     g.textAlign = 'center'; g.textBaseline = 'middle'
     g.font = '44px "Black Ops One"'; g.fillStyle = 'rgba(255,204,0,0.26)'
-    g.letterSpacing = '6px'; g.fillText('REVENGO', 0, -200)
+    g.letterSpacing = '6px'; g.fillText('MERCYDECK', 0, -200)
     g.font = '600 13px "Chakra Petch"'; g.fillStyle = 'rgba(255,255,255,0.22)'
     g.letterSpacing = '4px'; g.fillText(feltLine, 0, 205)
   })

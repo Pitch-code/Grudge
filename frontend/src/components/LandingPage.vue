@@ -3,8 +3,8 @@
     <!-- Top bar — all three CTAs visible from the first pixel, no scroll needed -->
     <header class="top-bar">
       <a class="brand-mark" href="#" @click.prevent>
-        <span class="brand-mark-uno">REVEN</span>
-        <span class="brand-mark-nomercy">GO</span>
+        <span class="brand-mark-uno">MERCY</span>
+        <span class="brand-mark-nomercy">DECK</span>
       </a>
 
       <div class="top-bar-cta">
@@ -45,10 +45,10 @@
       <!-- Wordmark — fades in after the explosion. The tagline below is the
            page's h1, so the heading says what a visitor can do here. -->
       <div class="hero-wordmark" ref="wordmarkRef">
-        <span class="wm-uno">REVEN</span>
+        <span class="wm-uno">MERCY</span>
         <span class="wm-row">
           <span class="wm-mercy-wrap">
-            <span class="wm-mercy">GO</span>
+            <span class="wm-mercy">DECK</span>
             <svg
               class="wm-strike"
               ref="strikeRef"
@@ -92,7 +92,7 @@
         <!-- A pair: each link's own padding is the only space between them. -->
         <div class="hero-links">
           <button type="button" class="rules-peek" @click="showRules = true">
-            New to Revengo? See how it works
+            New to MercyDeck? See how it works
           </button>
           <button type="button" class="rules-peek" @click="navigate({ name: 'leaderboard' })">
             Today's leaderboard <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" />

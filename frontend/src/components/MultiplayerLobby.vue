@@ -3,8 +3,8 @@
     <!-- Top bar — slim, brand left, identity + auth controls right. No scan-line. -->
     <header v-if="!(atTable && loungeLoaded)" class="lobby-top-bar" :class="{ 'menu-open': accountOpen || inboxOpen }">
       <a class="brand-mark" href="#" @click.prevent>
-        <span class="brand-mark-uno">REVEN</span>
-        <span class="brand-mark-nomercy">GO</span>
+        <span class="brand-mark-uno">MERCY</span>
+        <span class="brand-mark-nomercy">DECK</span>
       </a>
 
       <div class="top-bar-cta">
@@ -68,7 +68,7 @@
             </button>
             <button v-if="authStore.profile?.share_code" class="account-item" role="menuitem" @click="viewProfile">View profile</button>
             <!-- Name, photo, email and deleting live in the account modal. -->
-            <button v-if="inIOSApp" class="account-item" role="menuitem" @click="rateFromMenu">Rate Revengo</button>
+            <button v-if="inIOSApp" class="account-item" role="menuitem" @click="rateFromMenu">Rate MercyDeck</button>
             <button class="account-item" role="menuitem" @click="accountFromMenu">Account</button>
             <button class="account-item account-item--out" role="menuitem" @click="signOutFromMenu">Sign out</button>
           </div>
@@ -332,7 +332,7 @@
              players know what it opens; a tile like the ways to play beside it. -->
         <div v-if="showSupport" class="mode-item support-tile">
           <span class="mode-text">
-            <span class="mode-name">Hi, I'm <a v-focus-ring class="support-tile-me" href="https://x.com/drunk_vibecoder" aria-label="Ali on X (opens in a new tab)" target="_blank" rel="noopener noreferrer">Ali</a>. I made Revengo on my own.</span>
+            <span class="mode-name">Hi, I'm <a v-focus-ring class="support-tile-me" href="https://x.com/drunk_vibecoder" aria-label="Ali on X (opens in a new tab)" target="_blank" rel="noopener noreferrer">Ali</a>. I made MercyDeck on my own.</span>
             <span class="mode-hint support-tile-line">It's free with no ads, and I pay the server bill myself every month. If it's given you a few good games, a coffee helps.</span>
           </span>
           <a v-focus-ring class="support-tile-cta" :href="SUPPORT_URL" target="_blank" rel="noopener" @click="track('support_tapped', { surface: 'lobby' })">
@@ -1293,7 +1293,7 @@ async function shareInvite() {
   if (navigator.share) {
     try {
       await navigator.share({
-        title: 'Revengo',
+        title: 'MercyDeck',
         text: 'Sit down - the game starts the moment you join.',
         url: inviteUrl(),
       })
