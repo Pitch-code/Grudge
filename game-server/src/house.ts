@@ -57,7 +57,7 @@ export function newHouseSeat(rng: () => number, now: number): { id: string; seat
         // Shaped like a Supabase user id, so the wire says nothing.
         id: crypto.randomUUID(),
         seat: {
-            name: randomHandle(rng),
+            name: `BOT ${randomHandle(rng)}`,
             skin: pickSkin(rng()),
             joinedAt: now,
             hands: 0,

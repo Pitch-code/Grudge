@@ -22,7 +22,7 @@ export interface PublicTableView {
     rules: string
 }
 
-const SIT_DOWN = 'Play people from anywhere, right now. No code to share, and the game starts on its own.'
+const SIT_DOWN = 'Play people from anywhere, right now. No code to share, and the game starts on its own. Empty seats are filled by bots, marked BOT.'
 
 /** People actually at the table: a closed tab keeps its seat but not its socket. */
 const present = (t: LiveTable) => t.connected ?? t.players
