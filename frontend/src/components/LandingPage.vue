@@ -69,9 +69,9 @@
         <p v-if="inviteCode" class="invite-banner">
           You've been invited to room <strong>{{ inviteCode }}</strong> — jump in.
         </p>
-        <div class="hero-actions" :class="{ 'has-badge': showAppBadge && !inviteCode }">
+        <div class="hero-actions">
           <Button variant="primary" size="lg" :disabled="loading" @click="reportAndEmit('playGuest')">
-            {{ loading ? 'ENTERING…' : (inviteCode ? 'JOIN THE GAME' : 'PLAY NOW') }}
+            <span class="play-stack">{{ loading ? 'ENTERING…' : (inviteCode ? 'JOIN THE GAME' : 'PLAY NOW') }}<small class="play-note">No login needed</small></span>
           </Button>
           <!-- Apple's own artwork, unaltered, as its badge rules require. An invite keeps one action. -->
           <a
@@ -85,7 +85,6 @@
             <img :src="appStoreBadge" alt="Download on the App Store" width="120" height="40" />
           </a>
         </div>
-        <p class="no-login-note">No login needed. Play instantly.</p>
         <!-- Hidden below a floor and until the SQL exists; see useSitePulse. -->
         <p v-if="pulse.show.value" class="hero-pulse">
           <span class="live-dot" aria-hidden="true" />{{ pulse.players.value.toLocaleString() }} PLAYERS · {{ pulse.games.value.toLocaleString() }} GAMES THIS WEEK
@@ -160,7 +159,6 @@ import { track } from '../utils/analytics'
 
 const isNative = Capacitor.isNativePlatform()
 // Not inside the app itself, and not on Android, where the App Store is a dead end.
-const showAppBadge = !isNative && !/Android/i.test(navigator.userAgent)
 
 const FeedbackModal = defineAsyncComponent(() => import('./FeedbackModal.vue'))
 const RulesModal = defineAsyncComponent(() => import('./RulesModal.vue'))
@@ -990,5 +988,8 @@ function runHeroChoreography() {
 
 <style scoped>
 .wm-strike { display: none; }
-.no-login-note { margin: 8px 0 0; font-size: 13px; opacity: .75; text-align: center; }
+.hero-actions { display: flex; justify-content: center; }
+.hero-actions :deep(button) { height: auto; min-width: 220px; padding-top: 12px; padding-bottom: 12px; }
+.play-stack { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.play-note { font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .85; }
 </style>
