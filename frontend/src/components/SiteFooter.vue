@@ -1,6 +1,8 @@
 <template>
-  <footer style="text-align:center;padding:24px;font-size:14px">
-    <a href="/privacy/" style="color:#aaa;margin:0 12px">Privacy</a>
-    <a href="/terms/" style="color:#aaa;margin:0 12px">Terms</a>
+  <footer style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px 24px;padding:24px;font-size:14px">
+    <a href="/how-to-play/" style="color:#aaa">How to play</a>
+    <a href="/rules/" style="color:#aaa">Rules guide</a>
+    <a href="/privacy/" style="color:#aaa">Privacy</a>
+    <a href="/terms/" style="color:#aaa">Terms</a>
   </footer>
 </template>
