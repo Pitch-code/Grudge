@@ -133,7 +133,7 @@ export const playable = (r: Round, hand: readonly CardId[]): CardId[] =>
     hand.filter(c => fits(c, topOf(r), r.suit, r.pending))
 
 /** Cards that can still be drawn, counting the played ones that would be reshuffled. */
-export const drawable = (r: Round): number => 
+export const drawable = (r: Round): number =>
     r.stock.length + (r.reshuffles < MAX_RESHUFFLES ? r.discard.length - 1 : 0)
 
 /**

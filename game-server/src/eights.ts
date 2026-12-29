@@ -11,11 +11,13 @@ import { MAX_SOCKETS_PER_USER, MAX_UNSIGNED_SOCKETS, frameTooBig, newBucket, ove
 import { ROOM_CODE_ALPHABET, isRoomCode, normalizeRoomCode } from '../../shared/roomCode'
 import * as T from '../../shared/eights/table'
 import type { Move, Suit } from '../../shared/eights/engine'
+import { MAX_DAILY_MOVES, betterDaily, isDay, verifyDaily, type DailyBoard, type DailyScore } from '../../shared/eights/daily'
 
 export interface EightsEnv extends AuthEnv {
     EIGHTS: DurableObjectNamespace
     CREATE_LIMITER?: RateLimit
     JOIN_LIMITER?: RateLimit
+    READ_LIMITER?: RateLimit
 }
 
 const DIRECTORY = '!directory'
@@ -26,6 +28,9 @@ const PRIVATE_GC_MS = 6 * 60 * 60_000
 const LISTING_MS = 10 * 60_000
 /** A seat handed out but not yet taken counts for this long. */
 const HOLD_MS = 15_000
+/** A day's board is kept this long after its first score. */
+const BOARD_MS = 4 * 24 * 60 * 60_000
+const BOARD_MAX = 20_000
 
 const rng = (): number => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32
 
@@ -38,6 +43,9 @@ function newCode(): string {
 const roomStub = (env: EightsEnv, code: string, hint?: DurableObjectLocationHint) =>
     env.EIGHTS.get(env.EIGHTS.idFromName(code), hint ? { locationHint: hint } : undefined)
 const directory = (env: EightsEnv) => env.EIGHTS.get(env.EIGHTS.idFromName(DIRECTORY))
+const board = (env: EightsEnv, day: string) => env.EIGHTS.get(env.EIGHTS.idFromName(`!daily-${day}`))
+/** Somewhere on Earth it is this date now. */
+const isCurrentDay = (day: string): boolean => Math.abs(Date.parse(`${day}T12:00:00Z`) - Date.now()) < 38 * 60 * 60_000
 const post = (stub: DurableObjectStub, path: string, body: unknown) =>
     stub.fetch(`https://do${path}`, { method: 'POST', body: JSON.stringify(body) })
 
@@ -71,6 +79,30 @@ export async function handleEights(req: Request, env: EightsEnv, url: URL, ip: s
         await post(roomStub(env, code, where), '/open', { code, kind: isPublic ? 'public' : 'private', host: user.userId })
         if (isPublic) await post(directory(env), '/list', { code, people: 0, hold: true })
         return Response.json({ code })
+    }
+
+    // Today's deal: the board, and one checked score per player.
+    if (url.pathname === '/eights/daily') {
+        if (req.method === 'GET') {
+            if (env.READ_LIMITER && !(await env.READ_LIMITER.limit({ key: ip })).success) return new Response('too many requests', { status: 429 })
+            const day = url.searchParams.get('day')
+            if (!isDay(day) || !isCurrentDay(day)) return new Response('bad day', { status: 400 })
+            return Response.json(await (await board(env, day).fetch('https://do/board')).json())
+        }
+        if (req.method !== 'POST') return new Response('not found', { status: 404 })
+        if (env.CREATE_LIMITER && !(await env.CREATE_LIMITER.limit({ key: `eights-daily:${ip}` })).success) return new Response('too many requests', { status: 429 })
+        const raw = await req.text()
+        if (raw.length > 32_768) return new Response('too large', { status: 413 })
+        let b: { day?: unknown; name?: unknown; moves?: unknown }
+        try { b = JSON.parse(raw) as typeof b } catch { return new Response('bad request', { status: 400 }) }
+        if (!b || !isDay(b.day) || !isCurrentDay(b.day) || !Array.isArray(b.moves) || b.moves.length > MAX_DAILY_MOVES) return new Response('bad request', { status: 400 })
+        const user = await verifySupabaseToken((req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, ''), env)
+        if (!user) return new Response('unauthorized', { status: 401 })
+        const moves = b.moves.map(cleanMove)
+        const score = moves.every((m): m is Move => !!m) ? verifyDaily(b.day, moves) : null
+        if (!score) return new Response('not a finished game', { status: 422 })
+        const res = await post(board(env, b.day), '/score', { userId: user.userId, name: cleanName(b.name), ...score })
+        return Response.json(await res.json())
     }
 
     const ws = url.pathname.match(/^\/eights\/room\/([^/]{1,32})\/ws$/)
@@ -150,6 +182,35 @@ export class EightsRoomDO {
         await this.ctx.storage.put('tables', all)
     }
 
+    // --- One day's board (only the '!daily-<day>' instances) ---
+
+    private scores: Map<string, DailyScore & { name: string }> | null = null
+
+    private async loadScores(): Promise<Map<string, DailyScore & { name: string }>> {
+        this.scores ??= new Map([...(await this.ctx.storage.list<DailyScore & { name: string }>({ prefix: 's:' }))].map(([k, v]) => [k.slice(2), v]))
+        return this.scores
+    }
+
+    private async boardFor(userId?: string): Promise<DailyBoard> {
+        const rows = [...(await this.loadScores())].sort((a, b) => betterDaily(a[1], b[1]))
+        const at = userId ? rows.findIndex(r => r[0] === userId) : -1
+        return {
+            played: rows.length,
+            top: rows.slice(0, 5).map(([, { name, won, moves, left }]) => ({ name, won, moves, left })),
+            rank: at < 0 ? null : at + 1,
+        }
+    }
+
+    private async addScore(b: DailyScore & { userId: string; name: string }): Promise<void> {
+        const all = await this.loadScores()
+        // The first score stands: one scored attempt a day.
+        if (all.has(b.userId) || all.size >= BOARD_MAX) return
+        const row = { name: b.name, won: b.won, moves: b.moves, left: b.left }
+        all.set(b.userId, row)
+        await this.ctx.storage.put(`s:${b.userId}`, row)
+        if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + BOARD_MS)
+    }
+
     // --- The room ---
 
     async fetch(req: Request): Promise<Response> {
@@ -159,6 +220,12 @@ export class EightsRoomDO {
             const b = await req.json<{ code: string; people: number; hold?: boolean }>()
             await this.list(b.code, b.people, !!b.hold)
             return new Response(null, { status: 204 })
+        }
+        if (path === '/board') return Response.json(await this.boardFor())
+        if (path === '/score') {
+            const b = await req.json<DailyScore & { userId: string; name: string }>()
+            await this.addScore(b)
+            return Response.json(await this.boardFor(b.userId))
         }
         if (path === '/open') {
             const b = await req.json<{ code: string; kind: T.Kind; host: string }>()
@@ -301,7 +368,12 @@ export class EightsRoomDO {
 
     async alarm(): Promise<void> {
         const t = this.table
-        if (!t) return
+        if (!t) {
+            // Only a day's board sets an alarm without a table: its time is up.
+            this.scores = null
+            await this.ctx.storage.deleteAll()
+            return
+        }
         const now = Date.now()
         if (T.tick(t, now, rng)) { await this.publish(); return }
         if (!T.humansHere(t).length && this.gcAt && now >= this.gcAt) {

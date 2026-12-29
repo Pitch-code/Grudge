@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
-import { ArrowLeft, CircleHelp, RotateCcw, RotateCw, WifiOff } from 'lucide-vue-next'
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { ArrowLeft, Bot, CircleHelp, RotateCcw, RotateCw, WifiOff } from 'lucide-vue-next'
 import Button from '../ui/Button.vue'
 import Modal from '../ui/Modal.vue'
 import PlayingCard from './PlayingCard.vue'
@@ -14,8 +14,9 @@ import { TURN_MS, type TableView } from '../../../../shared/eights/table'
 
 const props = defineProps<{ view: TableView }>()
 const emit = defineEmits<{ leave: [] }>()
-const { act, deal, turnEndsAt, nextAt, reconnecting, isSolo } = useEights()
+const { act, deal, turnEndsAt, nextAt, reconnecting, isSolo, daily, dailyBoard } = useEights()
 
+const TINTS = ['#8a2432', '#1f5f8b', '#6a3d8f', '#9a5a12', '#2f7a3d', '#8a3a6b']
 const SUIT_WORD: Record<Suit, string> = { S: 'Spades', H: 'Hearts', D: 'Diamonds', C: 'Clubs' }
 const RANK_WORD: Record<string, string> = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' }
 const cardName = (c: CardId) => `${RANK_WORD[rankOf(c)] ?? rankOf(c)} of ${SUIT_WORD[suitOf(c)].toLowerCase()}`
@@ -25,11 +26,35 @@ const clock = setInterval(() => { now.value = Date.now() }, 250)
 onUnmounted(() => clearInterval(clock))
 
 const me = computed(() => props.view.seats.find(s => s.id === props.view.you))
-const others = computed(() => {
-  const at = props.view.seats.findIndex(s => s.id === props.view.you)
-  const list = [...props.view.seats.slice(at + 1), ...props.view.seats.slice(0, Math.max(0, at))]
-  return list.filter(s => s.inRound)
+/** Everyone in the round in turn order, you first, so you always sit nearest. */
+const around = computed(() => {
+  const at = Math.max(0, props.view.seats.findIndex(s => s.id === props.view.you))
+  return [...props.view.seats.slice(at), ...props.view.seats.slice(0, at)].filter(s => s.inRound)
 })
+
+// --- The round table: as big a circle as the space allows, seats on its rim ---
+const stage = ref<HTMLElement | null>(null)
+const box = ref({ w: 390, h: 420 })
+let sizer: ResizeObserver | undefined
+onMounted(() => {
+  if (!stage.value) return
+  const read = () => { if (stage.value) box.value = { w: stage.value.clientWidth, h: stage.value.clientHeight } }
+  read()
+  sizer = new ResizeObserver(read)
+  sizer.observe(stage.value)
+})
+onUnmounted(() => sizer?.disconnect())
+const oval = computed(() => {
+  const flat = box.value.h < 250
+  const ry = Math.max(flat ? 48 : 110, (box.value.h - (flat ? 44 : 96)) / 2)
+  const rx = Math.max(110, (box.value.w - 104) / 2)
+  // A phone on its side has no room for a circle, so there it becomes an oval.
+  return flat ? { rx: Math.min(rx, ry * 5), ry } : { rx: Math.min(rx, ry, 330), ry: Math.min(rx, ry, 330) }
+})
+function place(i: number) {
+  const a = Math.PI / 2 + (i * 2 * Math.PI) / Math.max(1, around.value.length)
+  return { left: `${box.value.w / 2 + Math.cos(a) * oval.value.rx}px`, top: `${box.value.h / 2 + Math.sin(a) * oval.value.ry}px` }
+}
 const myTurn = computed(() => props.view.status === 'playing' && props.view.turn === props.view.you)
 const nameOf = (id?: string | null) => (id === props.view.you ? 'You' : props.view.seats.find(s => s.id === id)?.name ?? 'Player')
 
@@ -93,13 +118,122 @@ function choose(suit: Suit) {
 // The clock can run out while the suit question is open.
 watch(myTurn, (mine) => { if (!mine) choosing.value = null })
 
-watch(() => props.view.n, () => {
-  const l = props.view.last
-  if (props.view.status === 'lobby' || !l) return
-  if (l.kind === 'play') soundEffects.playCardThrow()
-  else if (l.kind !== 'pass') soundEffects.playCardPick()
+// --- Cards in the air ---
+interface Spot { x: number; y: number; w: number }
+interface Flight { id: number; card?: CardId; from: Spot; to: Spot; delay: number; turn: 'up' | 'down' | 'open'; ms?: number; done?: () => void }
+const FLY_MS = 480
+/** Your own draw is slower: you want to see what you got. */
+const DRAW_MS = 680
+const root = ref<HTMLElement | null>(null)
+const flights = ref<Flight[]>([])
+/** Cards already in my hand by the rules, but still on their way on screen. */
+const coming = ref(new Set<CardId>())
+/** What lies on the pile on screen: a played card shows once it has landed. */
+const pile = shallowRef({ top: props.view.top, suit: props.view.suit })
+let flightId = 0
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function spotOf(selector: string): Spot | null {
+  const r = root.value?.querySelector(selector)?.getBoundingClientRect()
+  return r && r.width ? { x: r.left, y: r.top, w: r.width } : null
+}
+const seatSpot = (id: string): Spot | null => {
+  const s = spotOf(`[data-seat="${CSS.escape(id)}"] .et-disc`)
+  return s && { x: s.x + s.w / 2 - 13, y: s.y + 4, w: 26 }
+}
+const handSpot = (c: CardId) => spotOf(`[data-card="${c}"] .pc`)
+
+function launch(el: unknown, f: Flight) {
+  if (!(el instanceof HTMLElement) || el.dataset.flying) return
+  el.dataset.flying = '1'
+  const small = f.from.w / f.to.w
+  const lift = Math.min(70, Math.hypot(f.to.x - f.from.x, f.to.y - f.from.y) * 0.18)
+  const timing = { duration: f.ms ?? FLY_MS, delay: f.delay, easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)', fill: 'both' as const }
+  const move = el.animate([
+    { transform: `translate(${f.from.x}px, ${f.from.y}px) scale(${small})` },
+    { transform: `translate(${(f.from.x + f.to.x) / 2}px, ${(f.from.y + f.to.y) / 2 - lift}px) scale(${(small + 1) / 2 + 0.12})`, offset: 0.5 },
+    { transform: `translate(${f.to.x}px, ${f.to.y}px) scale(1)` },
+  ], timing)
+  const faces = f.turn === 'up' ? ['180deg', '0deg'] : f.turn === 'down' ? ['180deg', '180deg'] : ['0deg', '0deg']
+  el.firstElementChild?.animate(faces.map(d => ({ transform: `rotateY(${d})` })), timing)
+  const land = () => {
+    f.done?.()
+    flights.value = flights.value.filter(x => x.id !== f.id)
+  }
+  move.onfinish = land
+  move.oncancel = land
+}
+const fly = (f: Omit<Flight, 'id'>) => { flights.value.push({ ...f, id: ++flightId }) }
+const arrive = (c: CardId) => { coming.value.delete(c); coming.value = new Set(coming.value) }
+
+/** The deal: one card at a time round the table. */
+async function flyDeal() {
+  const mine = [...props.view.hand]
+  coming.value = new Set(mine)
+  await nextTick()
+  const from = spotOf('.et-stock .pc')
+  if (!from) { coming.value = new Set(); return }
+  const each = Math.max(...around.value.map(s => s.cards))
+  let i = 0
+  for (let k = 0; k < each; k++) for (const s of around.value) {
+    const own = s.id === props.view.you
+    const card = own ? hand.value[k] : undefined
+    const to = own ? card && handSpot(card) : seatSpot(s.id)
+    if (to) fly({ card, from, to, delay: i * 45, turn: own ? 'up' : 'down', done: card ? () => arrive(card) : undefined })
+    else if (card) arrive(card)
+    i++
+  }
+}
+
+watch(() => props.view, async (v, old) => {
+  if (v.n === old.n) return
+  const l = v.last
+  const dealt = v.status === 'playing' && old.status !== 'playing'
+  if (dealt) soundEffects.playCardShuffle()
+  else if (l?.kind === 'play') soundEffects.playCardThrow()
+  else if (l && l.kind !== 'pass') soundEffects.playCardPick()
+  if (calm() || document.hidden) { coming.value = new Set(); pile.value = { top: v.top, suit: v.suit }; return }
+  if (dealt) { pile.value = { top: v.top, suit: v.suit }; void flyDeal(); return }
+
+  // Where a played card leaves from, measured before the screen changes.
+  const played = v.top !== old.top && l?.kind === 'play' && l.card === v.top ? l : null
+  const from = played && (played.by === v.you ? handSpot(played.card!) : seatSpot(played.by))
+  const fresh = v.hand.filter(c => !old.hand.includes(c))
+  if (fresh.length) coming.value = new Set([...coming.value, ...fresh])
+  await nextTick()
+
+  const stock = spotOf('.et-stock .pc')
+  let delay = 0
+  for (const s of v.seats) {
+    const was = old.seats.find(x => x.id === s.id)
+    if (!was || !s.inRound) continue
+    const drew = Math.min(12, s.cards - was.cards + (played?.by === s.id ? 1 : 0))
+    if (drew <= 0 || !stock) continue
+    if (s.id === v.you) {
+      for (const c of fresh) {
+        const to = handSpot(c)
+        if (to) { fly({ card: c, from: stock, to, delay, ms: DRAW_MS, turn: 'up', done: () => arrive(c) }); delay += 130 }
+        else arrive(c)
+      }
+    } else {
+      const to = seatSpot(s.id)
+      for (let i = 0; to && i < drew; i++) { fly({ from: stock, to, delay, turn: 'down' }); delay += 130 }
+    }
+  }
+  if (fresh.length && !stock) coming.value = new Set()
+
+  const to = spotOf('.et-top')
+  const next = { top: v.top, suit: v.suit }
+  if (played && from && to) {
+    fly({ card: played.card, from, to, delay, turn: played.by === v.you ? 'open' : 'up', done: () => {
+      // A quicker card may have landed since.
+      if (props.view.top === next.top) pile.value = next
+    } })
+  } else pile.value = next
+}, { flush: 'pre' })
+onMounted(() => {
+  if (props.view.status === 'playing' && !props.view.last && !calm()) { soundEffects.playCardShuffle(); void flyDeal() }
 })
-watch(() => props.view.status, (s) => { if (s === 'playing') soundEffects.playCardShuffle() })
 
 // --- Hand layout: cards overlap to fit, on two rows when there are many ---
 const width = ref(typeof window === 'undefined' ? 390 : window.innerWidth)
@@ -125,7 +259,7 @@ let resultTimer: ReturnType<typeof setTimeout> | undefined
 // A beat to see the last card land.
 watch(result, (r) => {
   clearTimeout(resultTimer)
-  if (r) resultTimer = setTimeout(() => { showResult.value = true }, 900)
+  if (r) resultTimer = setTimeout(() => { showResult.value = true }, 1300)
   else showResult.value = false
 }, { immediate: true })
 onUnmounted(() => clearTimeout(resultTimer))
@@ -144,7 +278,7 @@ const ranked = computed(() => {
     .map(s => ({ ...s, left: r.left[s.id]!, hand: r.hands[s.id]!, won: r.winners.includes(s.id) }))
     .sort((a, b) => Number(b.won) - Number(a.won) || a.left - b.left)
 })
-const canDeal = computed(() => isSolo.value || (props.view.kind === 'private' && props.view.host === props.view.you))
+const canDeal = computed(() => (isSolo.value && daily.value !== 'scored') || (props.view.kind === 'private' && props.view.host === props.view.you))
 
 const showRules = ref(false)
 const confirmLeave = ref(false)
@@ -169,40 +303,41 @@ function askLeave() {
 </script>
 
 <template>
-  <div class="et" :style="{ '--card-w': `${cardW}px` }">
+  <div ref="root" class="et" :style="{ '--card-w': `${cardW}px` }">
     <header class="et-bar">
       <button v-focus-ring class="et-icon" aria-label="Leave the table" @click="askLeave"><ArrowLeft :size="20" :stroke-width="2" aria-hidden="true" /></button>
-      <p class="et-title">Crazy Eights<span>{{ view.mode === 'action' ? 'Action' : 'Classic' }}<template v-if="view.length === 'match'"> · first to {{ view.target }}</template></span></p>
+      <p class="et-title">Crazy Eights<span>{{ daily ? (daily === 'scored' ? 'Today\'s deal' : 'Today\'s deal, practice') : view.mode === 'action' ? 'Action' : 'Classic' }}<template v-if="view.length === 'match'"> · first to {{ view.target }}</template></span></p>
       <button v-focus-ring class="et-icon" aria-label="Rules" @click="showRules = true"><CircleHelp :size="20" :stroke-width="2" aria-hidden="true" /></button>
     </header>
 
-    <ul class="et-seats" aria-label="Other players">
-      <li v-for="s in others" :key="s.id" class="et-seat" :class="{ on: view.turn === s.id, away: !s.connected }">
-        <span class="et-fan" aria-hidden="true">
-          <PlayingCard v-for="i in Math.min(s.cards, 5)" :key="i" back :style="{ '--card-w': '20px', marginLeft: i > 1 ? '-13px' : 0 }" />
-        </span>
-        <span class="et-name"><WifiOff v-if="!s.connected" :size="14" :stroke-width="2" aria-label="Away" /><span>{{ s.name.replace(/^BOT /, '') }}</span></span>
-        <span class="et-count" :class="{ low: s.cards === 1 }"><b v-if="s.bot" class="et-bot">BOT</b>{{ s.cards === 1 ? 'Last card' : `${s.cards} cards` }}</span>
-        <span v-if="view.length === 'match'" class="et-score">{{ s.score }} pts</span>
-      </li>
-    </ul>
-
-    <main class="et-felt">
-      <component :is="view.dir === 1 ? RotateCw : RotateCcw" v-if="view.mode === 'action'" class="et-dir" :size="16" :stroke-width="2" :aria-label="view.dir === 1 ? 'Play goes clockwise' : 'Play goes anticlockwise'" />
-      <p class="et-story">{{ story }}</p>
-      <div class="et-piles">
-        <button v-focus-ring class="et-stock" :class="{ call: canDraw && !hasPlay }" :disabled="!canDraw" :aria-label="view.pending ? `Draw ${view.pending} cards` : 'Draw a card'" @click="act({ kind: 'draw' })">
-          <PlayingCard back class="under" />
-          <PlayingCard back />
-          <span class="et-left">{{ view.stock }}</span>
-        </button>
-        <div class="et-top" role="img" :aria-label="view.top ? `Top card: ${cardName(view.top)}. Follow ${view.suit ? SUIT_WORD[view.suit] : ''}` : ''">
-          <Transition name="land">
-            <PlayingCard v-if="view.top" :key="view.top" :card="view.top" class="et-shown" />
-          </Transition>
+    <main ref="stage" class="et-stage">
+      <div class="et-table" :style="{ width: `${oval.rx * 2}px`, height: `${oval.ry * 2}px` }"><div class="et-felt" /></div>
+      <div class="et-center">
+        <p class="et-story">{{ story }}</p>
+        <div class="et-piles">
+          <button v-focus-ring class="et-stock" :class="{ call: canDraw && !hasPlay }" :disabled="!canDraw" :aria-label="view.pending ? `Draw ${view.pending} cards` : 'Draw a card'" @click="act({ kind: 'draw' })">
+            <PlayingCard back class="under" />
+            <PlayingCard back />
+            <span class="et-left">{{ view.stock }}</span>
+          </button>
+          <div class="et-top" role="img" :aria-label="view.top ? `Top card: ${cardName(view.top)}. Follow ${view.suit ? SUIT_WORD[view.suit] : ''}` : ''">
+            <PlayingCard v-if="pile.top" :card="pile.top" />
+          </div>
         </div>
+        <p v-if="pile.suit" class="et-suit" :class="`is-${pile.suit}`"><SuitMark :suit="pile.suit" />{{ SUIT_WORD[pile.suit] }}<component :is="view.dir === 1 ? RotateCw : RotateCcw" v-if="view.mode === 'action'" class="et-dir" :size="16" :stroke-width="2" :aria-label="view.dir === 1 ? 'Play goes clockwise' : 'Play goes anticlockwise'" /></p>
       </div>
-      <p v-if="view.suit" class="et-suit" :class="`is-${view.suit}`"><SuitMark :suit="view.suit" />{{ SUIT_WORD[view.suit] }}</p>
+      <ul class="et-seats" aria-label="Players">
+        <li v-for="(s, i) in around" :key="s.id" :data-seat="s.id" class="et-seat" :class="{ on: view.turn === s.id, away: !s.connected, me: s.id === view.you }" :style="place(i)">
+          <span class="et-disc" :style="{ '--tint': TINTS[i % TINTS.length] }">
+            <Bot v-if="s.bot" :size="20" :stroke-width="2" aria-hidden="true" /><WifiOff v-else-if="!s.connected" :size="20" :stroke-width="2" aria-label="Away" /><b v-else>{{ s.name.charAt(0).toUpperCase() }}</b>
+            <small v-if="s.bot" class="et-bot">BOT</small>
+            <span class="et-count" :class="{ low: s.cards === 1 }" :aria-label="`${s.cards} cards`">{{ s.cards }}</span>
+          </span>
+          <span class="et-name"><span>{{ s.id === view.you ? 'You' : s.name.replace(/^BOT /, '') }}</span></span>
+          <span v-if="s.cards === 1 && view.status === 'playing'" class="et-last">Last card</span>
+          <span v-else-if="view.length === 'match'" class="et-score">{{ s.score }} pts</span>
+        </li>
+      </ul>
     </main>
 
     <section class="et-me" aria-label="Your hand">
@@ -218,8 +353,9 @@ function askLeave() {
           v-for="(c, i) in row"
           :key="c"
           v-focus-ring
+          :data-card="c"
           class="et-card"
-          :class="{ can: canPlay(c), cannot: myTurn && !canPlay(c), no: refused === c }"
+          :class="{ can: canPlay(c), cannot: myTurn && !canPlay(c), no: refused === c, coming: coming.has(c) }"
           :style="{ left: `${i * step(row.length)}px`, zIndex: i + 1 }"
           :aria-label="cardName(c)"
           :aria-disabled="!canPlay(c)"
@@ -227,6 +363,12 @@ function askLeave() {
         ><PlayingCard :card="c" /></button>
       </div>
     </section>
+
+    <div class="et-air" aria-hidden="true">
+      <span v-for="f in flights" :key="f.id" :ref="(el) => launch(el, f)" class="et-fly" :style="{ '--card-w': `${f.to.w}px` }">
+        <span class="et-flip"><PlayingCard v-if="f.card" :card="f.card" class="front" /><PlayingCard back class="rear" /></span>
+      </span>
+    </div>
 
     <p v-if="reconnecting" class="et-net" role="status">Connection lost. Getting you back to the table.</p>
 
@@ -253,11 +395,15 @@ function askLeave() {
             <span class="r-pts">{{ view.length === 'match' ? s.score : s.won ? 'Won' : `${s.left} left` }}</span>
           </li>
         </ol>
-        <Button v-if="canDeal" variant="primary" size="md" block @click="deal">{{ result.match ? 'New match' : 'Next round' }}</Button>
+        <template v-if="daily === 'scored'">
+          <p v-if="dailyBoard?.rank" class="et-sub">You are number {{ dailyBoard.rank }} of {{ dailyBoard.played }} today.</p>
+          <Button variant="primary" size="md" block @click="emit('leave')">See today's board</Button>
+        </template>
+        <Button v-else-if="canDeal" variant="primary" size="md" block @click="deal">{{ daily ? 'Play it again' : result.match ? 'New match' : 'Next round' }}</Button>
         <p v-else class="et-wait">{{ nextIn !== null ? `Next round in ${nextIn}` : `Waiting for ${nameOf(view.host)} to deal` }}</p>
         <div class="et-links">
           <button v-focus-ring @click="dare">{{ shared ? 'Link copied' : 'Dare a friend' }}</button>
-          <button v-focus-ring @click="emit('leave')">Leave table</button>
+          <button v-if="daily !== 'scored'" v-focus-ring @click="emit('leave')">Leave table</button>
         </div>
       </div>
     </Modal>
@@ -265,7 +411,7 @@ function askLeave() {
     <Modal :open="confirmLeave" close-on-backdrop aria-label="Leave the table?" @close="confirmLeave = false">
       <div class="et-result">
         <h2>Leave the table?</h2>
-        <p class="et-sub">{{ isSolo ? 'This game will not be saved.' : 'A bot will play the rest of your hand.' }}</p>
+        <p class="et-sub">{{ daily === 'scored' ? 'Your deal is saved. Come back today to finish it.' : isSolo ? 'This game will not be saved.' : 'A bot will play the rest of your hand.' }}</p>
         <Button variant="danger" size="md" block @click="emit('leave')">Leave</Button>
         <div class="et-links"><button v-focus-ring @click="confirmLeave = false">Keep playing</button></div>
       </div>
@@ -292,44 +438,54 @@ function askLeave() {
 .et-title { font-size: var(--text-base); font-weight: 700; text-align: center; line-height: 1.2; }
 .et-title span { display: block; font-size: var(--text-xs); font-weight: 500; color: var(--text-secondary); }
 
-.et-seats { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--spacing-2); padding: 0 var(--spacing-3); }
-.et-seat {
-  display: flex; flex-direction: column; align-items: center; flex: 1 1 100px; min-width: 100px; max-width: 130px;
-  padding: var(--spacing-2) var(--spacing-1); border-radius: var(--radius-lg);
-  background: var(--surface-metal-dark); border: 2px solid transparent; transition: border-color var(--duration-snap) var(--ease-snap);
+.et-stage { position: relative; flex: 1; min-height: 340px; }
+/* A wooden rail with a brass line inside it, then the cloth. */
+.et-table {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  padding: 14px; border-radius: 50%;
+  background: conic-gradient(from 20deg, #5a3620, #3a2113, #6b4227, #3f2415, #5a3620, #35200f, #64402a, #5a3620);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7), inset 0 2px 3px rgba(255, 220, 180, 0.35), inset 0 -3px 6px rgba(0, 0, 0, 0.6);
 }
-.et-seat.on { border-color: var(--color-hazard); }
-.et-seat.away { opacity: 0.55; }
-.et-fan { display: flex; height: 30px; }
-.et-name { display: flex; align-items: center; gap: var(--spacing-1); max-width: 104px; font-size: var(--text-xs); font-weight: 600; white-space: nowrap; overflow: hidden; }
-.et-name svg { flex: none; }
-.et-name span { overflow: hidden; text-overflow: ellipsis; }
-.et-bot { margin-right: var(--spacing-1); font-size: 10px; letter-spacing: 0.16em; color: #9fd8ff; }
-.et-count, .et-score { font-size: var(--text-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.et-count.low { color: #ffd84d; font-weight: 700; }
-
 .et-felt {
-  position: relative; flex: 1; min-height: 180px; margin: var(--spacing-3); align-self: center; width: calc(100% - 2 * var(--spacing-3)); max-width: 1080px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--spacing-3);
-  border-radius: 28px; border: 1px solid #1c4a44;
-  background: radial-gradient(ellipse at 50% 42%, #14534b 0%, #0b332f 55%, #071f1d 100%);
+  width: 100%; height: 100%; border-radius: 50%; border: 2px solid #c9993f;
+  background: radial-gradient(circle at 50% 40%, #1b6a5f 0%, #0f4a43 50%, #08302c 100%);
+  box-shadow: inset 0 6px 22px rgba(0, 0, 0, 0.6);
 }
-.et-dir { position: absolute; top: var(--spacing-3); right: var(--spacing-3); color: #9cc9c1; }
-.et-story { min-height: 1.5em; padding: 0 var(--spacing-8); font-size: var(--text-sm); color: #c4ddd8; text-align: center; }
-.et-piles { display: flex; align-items: center; gap: var(--spacing-6); --card-w: clamp(76px, 13vh, 108px); }
-.et-stock { position: relative; padding: 0; background: none; border: none; border-radius: var(--radius-md); cursor: pointer; }
+.et-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: var(--spacing-2); width: 210px; }
+.et-story { display: grid; place-items: end center; min-height: 2.6em; font-size: var(--text-sm); line-height: 1.3; color: #d3e6e2; text-align: center; }
+.et-piles { display: flex; align-items: center; gap: var(--spacing-4); --card-w: clamp(56px, 9vh, 88px); }
+.et-stock { position: relative; padding: 0; background: none; border: none; border-radius: var(--radius-md); cursor: pointer; isolation: isolate; }
 .et-stock:disabled { cursor: default; }
 .et-stock .under { position: absolute; top: 4px; left: 4px; z-index: -1; }
-.et-stock { isolation: isolate; }
 .et-stock.call { animation: call 1.4s var(--ease-soft) infinite; }
 @keyframes call { 50% { transform: translateY(-5px); } }
-.et-left { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); padding: 0 var(--spacing-2); border-radius: var(--radius-pill); background: #071f1d; color: #dcebe8; font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
-.et-top { position: relative; width: var(--card-w); height: calc(var(--card-w) * 1.42); }
-.et-shown { position: absolute; inset: 0; }
-.land-enter-active { transition: transform var(--duration-soft) var(--ease-strut), opacity var(--duration-snap) var(--ease-snap); z-index: 1; }
-.land-enter-from { transform: translateY(-46px) rotate(-9deg) scale(1.12); opacity: 0; }
-.land-leave-active { transition: opacity 1ms linear var(--duration-soft); }
-.land-leave-to { opacity: 0; }
+.et-left { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); padding: 0 var(--spacing-2); border-radius: var(--radius-pill); background: #071f1d; color: #dcebe8; font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.et-top { width: var(--card-w); height: calc(var(--card-w) * 1.42); }
+.et-dir { color: #57534a; }
+
+.et-seats { list-style: none; }
+.et-seat { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; width: 104px; }
+.et-disc {
+  position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  background: var(--tint); color: #fff; font-size: var(--text-lg);
+  box-shadow: 0 0 0 3px #0a0a0b, 0 4px 12px rgba(0, 0, 0, 0.6); transition: box-shadow var(--duration-snap) var(--ease-snap);
+}
+.et-seat.on .et-disc { box-shadow: 0 0 0 3px #0a0a0b, 0 0 0 6px var(--color-hazard), 0 0 22px rgba(255, 204, 0, 0.45); }
+.et-seat.away { opacity: 0.6; }
+.et-count { position: absolute; right: -9px; bottom: -4px; display: grid; place-items: center; min-width: 22px; height: 26px; padding: 0 3px; border-radius: 4px; border: 1px solid #c9993f; background: #6d1520; font-family: var(--font-body); font-size: var(--text-xs); font-weight: 700; font-variant-numeric: tabular-nums; }
+.et-count.low { background: var(--color-hazard); color: #14110a; }
+.et-name { display: flex; align-items: center; justify-content: center; gap: var(--spacing-1); max-width: 100%; margin-top: 5px; padding: 1px 6px; border-radius: var(--radius-pill); background: rgba(10, 10, 11, 0.86); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
+.et-name span { overflow: hidden; text-overflow: ellipsis; }
+.et-bot { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); padding: 0 5px; border-radius: var(--radius-pill); background: #0a0a0b; font-size: 10px; font-weight: 700; line-height: 15px; letter-spacing: 0.06em; color: #9fd8ff; }
+.et-score, .et-last { padding: 0 var(--spacing-1); border-radius: var(--radius-sm); background: rgba(10, 10, 11, 0.86); font-size: var(--text-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.et-last { color: #ffd84d; font-weight: 700; }
+
+.et-air { position: fixed; inset: 0; z-index: var(--z-drag); pointer-events: none; overflow: hidden; }
+.et-fly { position: absolute; top: 0; left: 0; transform-origin: 0 0; perspective: 700px; will-change: transform; }
+.et-flip { position: relative; display: block; transform-style: preserve-3d; }
+.et-flip > * { backface-visibility: hidden; }
+.et-flip .rear { transform: rotateY(180deg); }
+.et-flip .front + .rear { position: absolute; inset: 0; }
 .et-suit { display: inline-flex; align-items: center; gap: var(--spacing-2); padding: var(--spacing-1) var(--spacing-3); border-radius: var(--radius-pill); background: #f4eddf; font-size: var(--text-sm); font-weight: 700; }
 .is-S { color: #1b1f2a; }
 .is-H { color: #c8102e; }
@@ -350,6 +506,7 @@ function askLeave() {
 .et-card { position: absolute; top: 0; padding: 0; background: none; border: none; border-radius: var(--radius-md); cursor: pointer; transition: transform var(--duration-snap) var(--ease-snap), left var(--duration-soft) var(--ease-strut), filter var(--duration-snap) var(--ease-snap); }
 .et-card.can { transform: translateY(-10px); }
 .et-card.cannot { filter: brightness(0.62); cursor: default; }
+.et-card.coming { visibility: hidden; }
 .et-card.no { animation: no 300ms var(--ease-soft); }
 @keyframes no { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 @media (hover: hover) { .et-card.can:hover { transform: translateY(-18px); } }
@@ -373,26 +530,32 @@ function askLeave() {
 .et-wait { min-height: 44px; display: grid; place-items: center; font-weight: 600; }
 .et-links { display: flex; justify-content: center; gap: var(--spacing-4); margin-top: var(--spacing-2); }
 .et-links button { min-height: 44px; padding: 0 var(--spacing-2); background: none; border: none; color: var(--text-secondary); font: inherit; font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-@media (min-width: 700px) { .et-seat { flex-basis: 140px; max-width: 160px; } .et-name { max-width: 132px; } }
+@media (min-width: 700px) and (min-height: 700px) {
+  .et-center { width: 300px; gap: var(--spacing-3); }
+  .et-story { font-size: var(--text-base); }
+  .et-piles { gap: var(--spacing-6); --card-w: clamp(76px, 11vh, 108px); }
+  .et-seat { width: 132px; }
+  .et-disc { width: 60px; height: 60px; font-size: var(--text-xl); }
+}
 /* Short screens: small phones, then phones on their side. */
 @media (max-height: 640px) {
-  .et-fan { display: none; }
-  .et-seat { padding: var(--spacing-1); }
-  .et-score { display: none; }
-  .et-felt { min-height: 168px; margin-block: var(--spacing-2); gap: var(--spacing-2); }
-  .et-piles { --card-w: 62px; }
-  .et-clock { margin-bottom: var(--spacing-3); }
+  .et-stage { min-height: 300px; }
+  .et-piles { --card-w: 50px; }
+  .et-disc { width: 40px; height: 40px; }
+  .et-clock { margin-block: 0 var(--spacing-3); }
   .et-me { padding-bottom: calc(var(--spacing-2) + env(safe-area-inset-bottom)); }
 }
 @media (max-height: 480px) {
   .et-title span { display: inline; margin-left: var(--spacing-2); }
-  .et-seats { flex-wrap: nowrap; }
-  .et-seat { flex-direction: row; justify-content: center; gap: var(--spacing-2); flex: 0 1 auto; min-width: 0; max-width: none; padding: 0 var(--spacing-2); }
-  .et-felt { flex-direction: row; min-height: 88px; gap: var(--spacing-6); border-radius: var(--radius-lg); }
-  .et-story { order: 2; min-width: 12em; padding: 0; }
-  .et-piles { --card-w: 48px; }
-  .et-left { bottom: -4px; }
-  .et-clock { margin-block: 0 var(--spacing-3); }
+  .et-stage { min-height: 150px; }
+  .et-center { flex-direction: row; justify-content: center; width: 330px; gap: var(--spacing-3); }
+  .et-story { order: 2; flex: 1; min-height: 0; font-size: var(--text-xs); text-align: left; }
+  .et-piles { --card-w: 42px; }
+  .et-seat { flex-direction: row; gap: var(--spacing-1); width: auto; }
+  .et-seat.me { display: none; }
+  .et-disc { width: 32px; height: 32px; flex: none; }
+  .et-name { margin: 0 0 0 var(--spacing-2); max-width: 96px; }
+  .et-score, .et-last { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .et-stock.call, .et-card.no { animation: none; } .et-card, .land-enter-active, .et-clock i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .et-stock.call, .et-card.no { animation: none; } .et-card, .et-clock i { transition: none; } }
 </style>

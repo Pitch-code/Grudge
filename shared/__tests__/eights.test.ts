@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { applyMove, deal, drawable, fits, handPoints, mayDraw, mayPass, newDeck, playable, points, rankOf, roundPoints, topOf, type Mode, type Round } from '../eights/engine'
 import { bestSuit, chooseMove } from '../eights/bot'
 import * as T from '../eights/table'
+import { DAILY_YOU, betterDaily, dailyTable, replayDaily, scoreOf, verifyDaily } from '../eights/daily'
+import type { Move } from '../eights/engine'
 
 function seeded(seed: number) {
     let a = seed >>> 0
@@ -152,6 +154,47 @@ describe('bots', () => {
             if (r.blocked) blocked++
         }
         expect(blocked).toBeLessThan(100)
+    })
+})
+
+describe("today's deal", () => {
+    /** Plays a day through with a real clock, as the browser does. */
+    function play(day: string, pick: () => number) {
+        let now = 1_700_000_000_000
+        const { table: t, rng: r } = dailyTable(day, now)
+        const moves: Move[] = []
+        while (t.status === 'playing') {
+            if (t.round!.players[t.round!.turn]!.id === DAILY_YOU) {
+                const m = chooseMove(t.round!, 0.5, pick)
+                expect(T.move(t, DAILY_YOU, m, t.n, now, r)).toBe(true)
+                moves.push(m)
+            } else { now = T.nextDue(t)!; T.tick(t, now, r) }
+        }
+        return { t, moves }
+    }
+    it('deals everyone the same cards, and a new set each day', () => {
+        const hands = (d: string) => JSON.stringify(dailyTable(d, Math.random() * 1e12).table.round)
+        expect(hands('2026-12-29')).toBe(hands('2026-12-29'))
+        expect(hands('2026-12-29')).not.toBe(hands('2026-12-30'))
+    })
+    it('replays 300 finished games to the same score the player saw', () => {
+        for (let i = 0; i < 300; i++) {
+            const day = `2026-${String(1 + (i % 12)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`
+            const { t, moves } = play(day, seeded(i))
+            expect(verifyDaily(day, moves)).toEqual(scoreOf(t, moves.length))
+        }
+    })
+    it('refuses made-up, unfinished and other days\' games', () => {
+        const { moves } = play('2026-12-29', seeded(5))
+        expect(verifyDaily('2026-12-29', moves.slice(0, -1))?.moves).not.toBe(moves.length)
+        expect(verifyDaily('2026-12-29', [])).toBeNull()
+        expect(verifyDaily('2026-12-29', [...moves, { kind: 'draw' }])).toBeNull()
+        expect(verifyDaily('2026-12-29', [{ kind: 'play', card: 'S-8-0', suit: 'S' }, { kind: 'play', card: 'S-8-0', suit: 'S' }])).toBeNull()
+        expect(replayDaily('2026-12-29', moves.slice(0, 1))).not.toBeNull()
+    })
+    it('ranks wins by moves, then losses by what was left', () => {
+        const s = (won: boolean, moves: number, left: number) => ({ won, moves, left })
+        expect([s(false, 3, 40), s(true, 9, 0), s(false, 9, 5), s(true, 6, 0)].sort(betterDaily)).toEqual([s(true, 6, 0), s(true, 9, 0), s(false, 9, 5), s(false, 3, 40)])
     })
 })
 

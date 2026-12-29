@@ -12,13 +12,15 @@ import { supabase } from '../lib/supabase'
 import { currentRoute, navigate, router } from '../utils/routes'
 import type { Mode, Move } from '../../../shared/eights/engine'
 import * as T from '../../../shared/eights/table'
+import { DAILY_YOU, replayDaily, scoreOf, type DailyBoard, type DailyScore } from '../../../shared/eights/daily'
+import { localDateString } from '../utils/seededRng'
 
 const SERVER = (import.meta.env.VITE_GAME_SERVER_URL as string | undefined) ?? ''
 const PING_MS = 25_000
 const RETRY_MS = [500, 1000, 2000, 4000, 8000]
-const SOLO_ID = 'you'
+const SOLO_ID = DAILY_YOU
 
-type Wish = { kind: 'public' } | { kind: 'create' } | { kind: 'join'; code: string }
+type Wish = { kind: 'public' } | { kind: 'create'; mode: Mode } | { kind: 'join'; code: string }
 
 const view = shallowRef<T.TableView | null>(null)
 const turnEndsAt = ref<number | null>(null)
@@ -39,15 +41,18 @@ function show(v: T.TableView): void {
 // --- Bot games ---
 
 let solo: T.Table | null = null
+/** Today's deal brings its own luck; any other game uses the device's. */
+let soloRng = rng
 let soloTimer: ReturnType<typeof setTimeout> | undefined
 
 function runSolo(): void {
     clearTimeout(soloTimer)
     if (!solo) return
     show(T.viewFor(solo, SOLO_ID, Date.now()))
+    if (daily.value === 'scored') finishDaily()
     const due = T.nextDue(solo)
     if (due !== null) soloTimer = setTimeout(() => {
-        if (solo) T.tick(solo, Date.now(), rng)
+        if (solo) T.tick(solo, Date.now(), soloRng)
         runSolo()
     }, Math.max(0, due - Date.now()))
 }
@@ -61,7 +66,100 @@ function playSolo(bots: number, mode: Mode, length: T.Length): void {
     t.kind = 'solo'
     T.start(t, SOLO_ID, Date.now(), rng)
     solo = t
+    soloRng = rng
     runSolo()
+}
+
+// --- Today's deal: one scored attempt, kept on this device until it is on the board ---
+
+interface DailySave { day: string; moves: Move[]; score: DailyScore | null; sent: boolean; streak: number }
+const SAVE_KEY = 'eightsDaily'
+
+/** 'scored' while today's one attempt is on the table, 'practice' for a replay of it. */
+const daily = ref<'scored' | 'practice' | null>(null)
+const dailySave = ref<DailySave | null>(readSave())
+const dailyBoard = ref<DailyBoard | null>(null)
+
+function readSave(): DailySave | null {
+    try {
+        const s = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as DailySave | null
+        return s && typeof s.day === 'string' && Array.isArray(s.moves) ? s : null
+    } catch { return null }
+}
+function writeSave(s: DailySave): void {
+    dailySave.value = s
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)) } catch { /* Storage blocked: it lasts until the page closes. */ }
+}
+const dayBefore = (day: string): string => new Date(Date.parse(`${day}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+const today = ref(localDateString())
+const todaySave = computed(() => (dailySave.value?.day === today.value ? dailySave.value : null))
+const dailyStreak = computed(() => {
+    const s = dailySave.value
+    if (!s) return 0
+    if (s.day === today.value || s.day === dayBefore(today.value)) return s.streak
+    return 0
+})
+
+async function playDaily(practice = false): Promise<void> {
+    if (busy.value) return
+    leave()
+    problem.value = ''
+    today.value = localDateString()
+    const auth = useAuthStore()
+    // The board needs a name. Without a connection the deal still plays, and the score waits.
+    if (!practice && !auth.isAuthenticated) {
+        busy.value = true
+        await auth.signInAnonymously()
+        busy.value = false
+    }
+    const day = today.value
+    const old = dailySave.value
+    const mine = old?.day === day ? old : null
+    if (!practice && mine?.score) return
+    let run = replayDaily(day, practice ? [] : mine?.moves ?? [], Date.now())
+    if (!practice && (!mine || !run)) {
+        // Only a finished deal keeps a streak alive.
+        const kept = old?.day === dayBefore(day) ? old.streak : 0
+        writeSave({ day, moves: [], score: null, sent: false, streak: kept })
+        run = replayDaily(day, [], Date.now())
+    }
+    if (!run) return
+    daily.value = practice ? 'practice' : 'scored'
+    solo = run.table
+    soloRng = run.rng
+    runSolo()
+}
+
+function finishDaily(): void {
+    const s = dailySave.value
+    if (!solo || !s || s.score) return
+    const score = scoreOf(solo, s.moves.length)
+    if (!score) return
+    writeSave({ ...s, score, streak: s.streak + 1 })
+    void loadDaily()
+}
+
+/** Reads the board, putting a finished score on it first. */
+async function loadDaily(): Promise<void> {
+    today.value = localDateString()
+    const s = todaySave.value
+    const t = s?.score && !s.sent ? await token() : ''
+    try {
+        if (s && t) {
+            const res = await fetch(`${SERVER}/eights/daily`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ day: s.day, name: useAuthStore().username, moves: s.moves }),
+            })
+            if (res.ok) {
+                dailyBoard.value = (await res.json()) as DailyBoard
+                writeSave({ ...s, sent: true })
+                return
+            }
+        }
+        const res = await fetch(`${SERVER}/eights/daily?day=${today.value}`)
+        if (res.ok) dailyBoard.value = (await res.json()) as DailyBoard
+    } catch { /* Offline: the page works without the board. */ }
 }
 
 // --- Online tables ---
@@ -72,6 +170,8 @@ let isPublic = false
 let tries = 0
 /** Public tables that turned out to be full or gone, in a row. */
 let misses = 0
+/** The rules picked before creating a table, sent once it is open. */
+let wanted: Mode | null = null
 let retryTimer: ReturnType<typeof setTimeout> | undefined
 let pingTimer: ReturnType<typeof setInterval> | undefined
 
@@ -123,6 +223,10 @@ function connect(room: string): void {
             reconnecting.value = false
             isPublic = m.view.kind === 'public'
             show(m.view)
+            if (wanted && m.view.host === m.view.you) {
+                if (m.view.mode !== wanted) send({ t: 'options', mode: wanted, length: m.view.length })
+                wanted = null
+            }
             const here = currentRoute.value
             // The address names the table, so a reload or a shared link comes back to it.
             if (here.name === 'eights' && here.code !== m.view.code) {
@@ -173,6 +277,7 @@ async function goOnline(w: Wish): Promise<void> {
     view.value = null
     problem.value = ''
     busy.value = true
+    wanted = w.kind === 'create' ? w.mode : null
     tries = 0
     misses = 0
     const auth = useAuthStore()
@@ -195,6 +300,7 @@ async function goOnline(w: Wish): Promise<void> {
 function stopSolo(): void {
     clearTimeout(soloTimer)
     solo = null
+    daily.value = null
 }
 
 function leave(): void {
@@ -212,18 +318,25 @@ function leave(): void {
 function act(m: Move): void {
     const v = view.value
     if (!v) return
-    if (solo) { T.move(solo, SOLO_ID, m, v.n, Date.now(), rng); runSolo() }
+    if (solo) {
+        const done = T.move(solo, SOLO_ID, m, v.n, Date.now(), soloRng)
+        const s = dailySave.value
+        if (done && daily.value === 'scored' && s) writeSave({ ...s, moves: [...s.moves, m] })
+        runSolo()
+    }
     else send({ t: 'move', n: v.n, move: m })
 }
 
 function deal(): void {
-    if (solo) { T.start(solo, SOLO_ID, Date.now(), rng); runSolo() }
+    if (daily.value === 'practice') void playDaily(true)
+    else if (solo) { T.start(solo, SOLO_ID, Date.now(), rng); runSolo() }
     else send({ t: 'start' })
 }
 
 export function useEights() {
     return {
         view, turnEndsAt, nextAt, busy, reconnecting, problem,
+        daily, today, todaySave, dailyBoard, dailyStreak, playDaily, loadDaily,
         playSolo, goOnline, leave, act, deal,
         setBot: (add: boolean) => send({ t: 'bot', add }),
         setOptions: (mode: Mode, length: T.Length) => send({ t: 'options', mode, length }),
