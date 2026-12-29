@@ -22,6 +22,6 @@ defineEmits<{ close: [] }>()
     <h3>3 strikes</h3>
     <p>In a match, play goes on until someone has been the durak three times. Fewest strikes wins.</p>
     <h3>Online</h3>
-    <p>You have 30 seconds to act. Miss two turns in a row and a bot takes your seat. Empty seats may be filled by computer players.</p>
+    <p>You have 30 seconds to act. Miss two turns in a row and a computer player takes your seat. Empty seats may be filled by computer players.</p>
   </RulesSheet>
 </template>

@@ -24,6 +24,6 @@ defineEmits<{ close: [] }>()
     </ul>
     <p>A match ends when someone reaches 100 and one player alone has the lowest score.</p>
     <h3>Online</h3>
-    <p>You have 30 seconds to play. Miss two turns in a row and a bot takes your seat. Empty seats may be filled by computer players.</p>
+    <p>You have 30 seconds to play. Miss two turns in a row and a computer player takes your seat. Empty seats may be filled by computer players.</p>
   </RulesSheet>
 </template>

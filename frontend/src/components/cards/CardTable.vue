@@ -28,6 +28,8 @@ const props = defineProps<{
   marked: CardId[]
   prompt: string
   action: { label: string; disabled: boolean; run: () => void } | null
+  /** A second button, for a game that offers a choice. */
+  alt?: { label: string; run: () => void } | null
   /** A line under each seat. */
   notes: Record<string, string>
   /** Where a card that leaves the screen goes: a seat id, a `data-spot` name, or nowhere. */
@@ -292,6 +294,7 @@ const theme = computed(() => ({
       <div class="ct-turn" :class="{ mine: active }">
         <span class="ct-prompt" role="status">{{ prompt }}</span>
         <span v-if="active && secondsLeft !== null" class="ct-secs" :class="{ hurry: secondsLeft <= 10 }">{{ secondsLeft }}s</span>
+        <button v-if="alt" v-focus-ring class="ct-act ct-alt" @click="alt.run()">{{ alt.label }}</button>
         <button v-if="action" v-focus-ring class="ct-act" :disabled="action.disabled" @click="action.run()">{{ action.label }}</button>
       </div>
       <div class="ct-scroll"><div class="ct-hand" :style="{ width: `${fan.width}px`, height: `${fan.height}px` }">
@@ -335,7 +338,7 @@ const theme = computed(() => ({
     <Modal :open="confirmLeave" close-on-backdrop aria-label="Leave the table?" @close="confirmLeave = false">
       <div class="ct-result">
         <h2>Leave the table?</h2>
-        <p class="ct-sub">{{ daily === 'scored' ? 'Your deal is saved. Come back today to finish it.' : isSolo ? 'This game will not be saved.' : 'A bot will play the rest of your hand.' }}</p>
+        <p class="ct-sub">{{ daily === 'scored' ? 'Your deal is saved. Come back today to finish it.' : isSolo ? 'This game will not be saved.' : 'A computer player will play the rest of your hand.' }}</p>
         <Button variant="danger" size="md" block @click="emit('leave')">Leave</Button>
         <div class="ct-links"><button v-focus-ring @click="confirmLeave = false">Keep playing</button></div>
       </div>
@@ -394,6 +397,7 @@ const theme = computed(() => ({
 .ct-secs { min-width: 2.4em; font-variant-numeric: tabular-nums; }
 .ct-secs.hurry { color: #ff8a8a; font-weight: 700; }
 .ct-act { flex: none; min-height: 44px; padding: 0 var(--spacing-4); border: none; border-radius: var(--radius-pill); background: var(--accent); color: #14060b; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent); }
+.ct-alt { background: none; border: 2px solid var(--accent); color: var(--text-primary); }
 .ct-act:disabled { opacity: 0.35; box-shadow: none; cursor: default; }
 .ct-scroll { overflow: auto hidden; scrollbar-width: none; margin: 0 calc(var(--spacing-3) * -1); padding: 0 var(--spacing-4); }
 .ct-hand { position: relative; flex: none; margin: 0 auto; }

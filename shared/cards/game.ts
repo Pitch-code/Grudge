@@ -15,6 +15,8 @@ export interface Outcome {
     loser?: number
     /** Finishing place per seat, 1 first, for games ranked by who gets out. */
     rank?: number[]
+    /** A daily score per seat where lower is better, if points and places are not. */
+    daily?: number[]
 }
 
 export interface GameDef<S = unknown, M = unknown, V = unknown> {

@@ -24,6 +24,6 @@ defineEmits<{ close: [] }>()
     <h3>The end game</h3>
     <p>With the draw pile gone and your hand empty, play your face-up cards. Then flip your face-down cards <b>blind</b>. If the card does not fit, it goes to your hand with the pile.</p>
     <h3>Online</h3>
-    <p>You have 30 seconds to act. Miss two turns in a row and a bot takes your seat. Empty seats may be filled by computer players. A very long deal is settled by who holds the most cards.</p>
+    <p>You have 30 seconds to act. Miss two turns in a row and a computer player takes your seat. Empty seats may be filled by computer players. A very long deal is settled by who holds the most cards.</p>
   </RulesSheet>
 </template>

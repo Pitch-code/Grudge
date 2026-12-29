@@ -24,6 +24,7 @@ export interface Result {
     points: Record<string, number>
     note?: string
     rank?: Record<string, number>
+    daily?: Record<string, number>
     /** Set when this round also decided the match. */
     match: string[] | null
 }
@@ -127,6 +128,7 @@ function reseat(t: Table, from: string, to: Seat): void {
     r.winners = r.winners.map(swap)
     if (r.match) r.match = r.match.map(swap)
     if (r.rank && from in r.rank) { r.rank[to.id] = r.rank[from]!; delete r.rank[from] }
+    if (r.daily && from in r.daily) { r.daily[to.id] = r.daily[from]!; delete r.daily[from] }
     if (from in r.points) { r.points[to.id] = r.points[from]!; delete r.points[from] }
 }
 
@@ -247,6 +249,7 @@ function commit(def: GameDef<any, any, any>, t: Table, now: number, rng: Rng): v
         note: out.note,
         match: match && match.map(i => t.order[i]!),
         rank: out.rank && Object.fromEntries(t.order.map((id, i) => [id, out.rank![i]!])),
+        daily: out.daily && Object.fromEntries(t.order.map((id, i) => [id, out.daily![i]!])),
     }
     t.loser = out.loser === undefined ? null : t.order[out.loser]!
     t.status = 'result'

@@ -162,7 +162,7 @@ const myName = computed(() => (score.value ? auth.username : null))
             </span>
           </div>
           <Button variant="primary" size="lg" block @click="deal">Deal</Button>
-          <p class="ep-quiet">{{ flexible ? `Deals to whoever is here. On your own, ${usual - 1} bots join you.` : 'Empty seats get a bot when you deal.' }}</p>
+          <p class="ep-quiet">{{ flexible ? `Deals to whoever is here. On your own, ${usual - 1} computer players join you.` : 'A computer player takes an empty seat when you deal.' }}</p>
         </template>
         <p v-else class="ep-quiet">{{ lobby.length === 'match' ? meta.matchLabel : 'One deal' }}. The host deals when everyone is here.</p>
       </template>

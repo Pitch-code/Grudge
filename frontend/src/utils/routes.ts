@@ -13,7 +13,7 @@ import {
 import { isRoomCode, normalizeRoomCode, ROOM_CODE_ALPHABET, ROOM_CODE_MAX, ROOM_CODE_MIN } from '@roomCode'
 
 /** The classic card games with a page at /<id>. */
-export const CARD_GAME_IDS = ['hearts', 'durak', 'shed'] as const
+export const CARD_GAME_IDS = ['hearts', 'durak', 'shed', 'gin'] as const
 
 /** Which board /leaderboard opens on. Absent means the daily deal. */
 export type LeaderboardTab = 'daily' | 'weekly' | 'alltime' | 'cup'

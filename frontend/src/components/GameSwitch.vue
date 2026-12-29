@@ -11,7 +11,8 @@ const GAMES: { id: string; name: string; route: Route; isNew?: boolean }[] = [
   { id: 'eights', name: 'Crazy Eights', route: { name: 'eights' } },
   { id: 'hearts', name: 'Hearts', route: { name: 'cards', game: 'hearts' } },
   { id: 'durak', name: 'Durak', route: { name: 'cards', game: 'durak' } },
-  { id: 'shed', name: 'Shed', route: { name: 'cards', game: 'shed' }, isNew: true },
+  { id: 'shed', name: 'Shed', route: { name: 'cards', game: 'shed' } },
+  { id: 'gin', name: 'Gin', route: { name: 'cards', game: 'gin' }, isNew: true },
 ]
 </script>
 
@@ -29,7 +30,7 @@ const GAMES: { id: string; name: string; route: Route; isNew?: boolean }[] = [
 </template>
 
 <style scoped>
-.gs { display: flex; overflow-x: auto; scrollbar-width: none; gap: var(--spacing-1); width: 100%; max-width: 420px; margin: 0 auto; padding: var(--spacing-1); border-radius: var(--radius-lg); background: var(--surface-metal-dark); }
+.gs { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--spacing-1); width: 100%; max-width: 420px; margin: 0 auto; padding: var(--spacing-1); border-radius: var(--radius-lg); background: var(--surface-metal-dark); }
 .gs button { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--spacing-2); min-height: 44px; padding: 0 var(--spacing-3); border: none; border-radius: var(--radius-md); background: none; color: var(--text-secondary); font-family: var(--font-body); font-size: var(--text-base); font-weight: 600; white-space: nowrap; cursor: pointer; }
 .gs button:hover { color: var(--text-primary); }
 .gs button.on { background: var(--surface-metal); color: var(--text-primary); }

@@ -65,7 +65,7 @@ export interface DailyScore { won: boolean; points: number }
 
 export function scoreOf(t: T.Table): DailyScore | null {
     if (t.status !== 'result' || !t.result) return null
-    return { won: t.result.winners.includes(DAILY_YOU), points: t.result.rank?.[DAILY_YOU] ?? t.result.points[DAILY_YOU] ?? 0 }
+    return { won: t.result.winners.includes(DAILY_YOU), points: t.result.daily?.[DAILY_YOU] ?? t.result.rank?.[DAILY_YOU] ?? t.result.points[DAILY_YOU] ?? 0 }
 }
 
 /** The server's check: the score of a finished game, or null. */

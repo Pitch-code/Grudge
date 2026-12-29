@@ -6,6 +6,9 @@ import DurakRules from './DurakRules.vue'
 import DurakTable from './DurakTable.vue'
 import ShedRules from './ShedRules.vue'
 import ShedTable from './ShedTable.vue'
+import GinRules from './GinRules.vue'
+import GinTable from './GinTable.vue'
+import { DAILY_MID } from '../../../../shared/gin/engine'
 import type { Result } from '../../../../shared/cards/table'
 import type { DailyScore } from '../../../../shared/cards/daily'
 
@@ -101,5 +104,28 @@ export const META: Record<string, GameMeta> = {
         art: ['S-10-0', 'H-2-0', 'D-7-0', 'C-A-0'],
         table: ShedTable,
         rules: ShedRules,
+    },
+    gin: {
+        name: 'Gin Rummy',
+        lead: 'Build sets and runs, then knock before they do.',
+        seatsNote: 'A private table for two, with a code to share. Play alone and a computer player joins you.',
+        matchLabel: 'Match to 100',
+        matchNote: 'Deals go on until someone reaches 100 points.',
+        lowWins: false,
+        gotLabel: 'This deal',
+        totalLabel: 'Total',
+        footnote: 'Most points wins.',
+        cell: got => String(got),
+        headline: (r, you, nameOf) => {
+            if (!r.winners.length) return 'A draw'
+            return r.winners.includes(you) ? 'You won the deal' : `${nameOf(r.winners[0]!)} won the deal`
+        },
+        // A daily score is kept low-is-better around DAILY_MID.
+        scoreWord: s => (s.won ? `+${DAILY_MID - s.points}` : s.points === DAILY_MID ? 'Draw' : `-${s.points - DAILY_MID}`),
+        scoreLine: s => (s.won ? `You won ${points(DAILY_MID - s.points)}.` : s.points === DAILY_MID ? 'Nobody scored.' : `You gave away ${points(s.points - DAILY_MID)}.`),
+        theme: { accent: '#3ee6b0', felt1: '#14604a', felt2: '#0b382c', felt3: '#051c16' },
+        art: ['H-7-0', 'H-8-0', 'H-9-0', 'S-K-0'],
+        table: GinTable,
+        rules: GinRules,
     },
 }

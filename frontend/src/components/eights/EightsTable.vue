@@ -410,7 +410,7 @@ function askLeave() {
     <Modal :open="confirmLeave" close-on-backdrop aria-label="Leave the table?" @close="confirmLeave = false">
       <div class="et-result">
         <h2>Leave the table?</h2>
-        <p class="et-sub">{{ daily === 'scored' ? 'Your deal is saved. Come back today to finish it.' : isSolo ? 'This game will not be saved.' : 'A bot will play the rest of your hand.' }}</p>
+        <p class="et-sub">{{ daily === 'scored' ? 'Your deal is saved. Come back today to finish it.' : isSolo ? 'This game will not be saved.' : 'A computer player will play the rest of your hand.' }}</p>
         <Button variant="danger" size="md" block @click="emit('leave')">Leave</Button>
         <div class="et-links"><button v-focus-ring @click="confirmLeave = false">Keep playing</button></div>
       </div>
