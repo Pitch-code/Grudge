@@ -37,6 +37,8 @@ export interface GameDef<S = unknown, M = unknown, V = unknown> {
     matchOver(totals: number[]): number[] | null
     /** Names the decision in front of a seat, so a late or double tap is ignored. */
     key(s: S, seat: number): string
+    /** Has this seat finished? Without it, an empty hand means finished. */
+    done?(s: S, seat: number): boolean
     hand(s: S, seat: number): CardId[]
     /** What this seat may see. Seat -1 sees only what is public. */
     view(s: S, seat: number): V

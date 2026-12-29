@@ -2,6 +2,7 @@
 import type { GameDef } from './game'
 import { hearts } from '../hearts/engine'
 import { durak } from '../durak/engine'
+import { shed } from '../shed/engine'
 
-export const GAMES: Record<string, GameDef<any, any, any>> = { hearts, durak }
+export const GAMES: Record<string, GameDef<any, any, any>> = { hearts, durak, shed }
 export const gameOf = (id: string): GameDef<any, any, any> | undefined => (Object.prototype.hasOwnProperty.call(GAMES, id) ? GAMES[id] : undefined)

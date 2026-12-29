@@ -91,8 +91,11 @@
         </p>
         <!-- A pair: each link's own padding is the only space between them. -->
         <div class="hero-links">
+          <button type="button" class="rules-peek" @click="navigate({ name: 'cards', game: 'shed' })">
+            New: play Shed <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" />
+          </button>
           <button type="button" class="rules-peek" @click="navigate({ name: 'cards', game: 'durak' })">
-            New: play Durak <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" />
+            Play Durak <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" />
           </button>
           <button type="button" class="rules-peek" @click="navigate({ name: 'cards', game: 'hearts' })">
             Play Hearts <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" />

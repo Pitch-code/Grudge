@@ -34,6 +34,8 @@ const props = defineProps<{
   exitTo: (card: CardId, before: TableView<any>) => string | null
   /** The round has only just been dealt, so deal it on screen. */
   fresh: boolean
+  /** Height a game adds under each seat for its own cards. */
+  seatExtra?: number
 }>()
 const emit = defineEmits<{ card: [CardId]; leave: [] }>()
 
@@ -75,8 +77,8 @@ onMounted(() => {
 onUnmounted(() => { window.removeEventListener('resize', onResize); sizer?.disconnect() })
 const oval = computed(() => {
   const flat = box.value.h < 250
-  const ry = Math.max(flat ? 48 : 110, (box.value.h - (flat ? 40 : 100)) / 2)
-  const rx = Math.max(110, (box.value.w - (flat ? 164 : 92)) / 2)
+  const ry = Math.max(flat ? 48 : 110, (box.value.h - (flat ? 40 : 100 + (props.seatExtra ?? 0))) / 2)
+  const rx = Math.max(110, (box.value.w - (flat ? (props.seatExtra ? 232 : 164) : 92)) / 2)
   if (flat) return { rx: Math.min(rx, ry * 5), ry }
   // Tall phones get a tall table; wide screens a wide one.
   return { rx: Math.min(rx, ry * 1.5, 400), ry: Math.min(ry, rx * 1.3, 300) }
@@ -281,11 +283,13 @@ const theme = computed(() => ({
           </span>
           <span class="ct-name"><span>{{ s.id === view.you ? 'You' : s.name.replace(/^BOT /, '') }}</span></span>
           <span class="ct-note">{{ notes[s.id] }}</span>
+          <slot name="seat" :seat="s" />
         </li>
       </ul>
     </main>
 
     <section class="ct-me" aria-label="Your hand">
+      <slot name="mine" />
       <div class="ct-turn" :class="{ mine: active }">
         <span class="ct-prompt" role="status">{{ prompt }}</span>
         <span v-if="active && secondsLeft !== null" class="ct-secs" :class="{ hurry: secondsLeft <= 10 }">{{ secondsLeft }}s</span>
@@ -386,7 +390,7 @@ const theme = computed(() => ({
 .ct-note:empty { display: none; }
 .ct-note { margin-top: 2px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 
-.ct-me { flex: none; padding: 0 var(--spacing-3) calc(var(--spacing-3) + env(safe-area-inset-bottom)); }
+.ct-me { position: relative; flex: none; padding: 0 var(--spacing-3) calc(var(--spacing-3) + env(safe-area-inset-bottom)); }
 .ct-turn { position: relative; z-index: 20; display: flex; align-items: center; justify-content: center; gap: var(--spacing-3); min-height: 46px; margin-bottom: var(--spacing-3); color: var(--text-secondary); font-size: var(--text-base); text-align: center; }
 .ct-turn.mine .ct-prompt { color: var(--text-primary); font-weight: 700; }
 .ct-secs { min-width: 2.4em; font-variant-numeric: tabular-nums; }

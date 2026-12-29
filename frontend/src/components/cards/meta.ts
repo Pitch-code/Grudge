@@ -4,6 +4,8 @@ import HeartsRules from './HeartsRules.vue'
 import HeartsTable from './HeartsTable.vue'
 import DurakRules from './DurakRules.vue'
 import DurakTable from './DurakTable.vue'
+import ShedRules from './ShedRules.vue'
+import ShedTable from './ShedTable.vue'
 import type { Result } from '../../../../shared/cards/table'
 import type { DailyScore } from '../../../../shared/cards/daily'
 
@@ -77,5 +79,27 @@ export const META: Record<string, GameMeta> = {
         art: ['H-A-0', 'S-K-0', 'D-Q-0', 'C-6-0'],
         table: DurakTable,
         rules: DurakRules,
+    },
+    shed: {
+        name: 'Shed',
+        lead: 'Get rid of everything: your hand, then face up, then blind.',
+        seatsNote: 'A private table for two to five, with a code to share. Play alone and three bots join you.',
+        matchLabel: '3 strikes',
+        matchNote: 'Deals go on until someone has lost three times.',
+        lowWins: true,
+        gotLabel: 'Finish',
+        totalLabel: 'Strikes',
+        footnote: 'Last one holding cards loses.',
+        cell: (got, rank) => (got ? 'Lost' : `${nth(rank ?? 1)} out`),
+        headline: (r, you, nameOf) => {
+            const loser = Object.keys(r.points).find(id => r.points[id])!
+            return loser === you ? 'You are left holding the cards' : `${nameOf(loser)} lost`
+        },
+        scoreWord: s => (s.won ? `${nth(s.points)} out` : 'Lost'),
+        scoreLine: s => (s.won ? `You got out ${nth(s.points)}.` : 'You were left holding the cards.'),
+        theme: { accent: '#ffab4d', felt1: '#6a3614', felt2: '#3d1d0a', felt3: '#1f0e05' },
+        art: ['S-10-0', 'H-2-0', 'D-7-0', 'C-A-0'],
+        table: ShedTable,
+        rules: ShedRules,
     },
 }

@@ -3,6 +3,7 @@
     <a href="/crazy-eights" style="color:#aaa">Crazy Eights</a>
     <a href="/hearts" style="color:#aaa">Hearts</a>
     <a href="/durak" style="color:#aaa">Durak</a>
+    <a href="/shed" style="color:#aaa">Shed</a>
     <a href="/how-to-play/" style="color:#aaa">How to play</a>
     <a href="/rules/" style="color:#aaa">Rules guide</a>
     <a href="/privacy/" style="color:#aaa">Privacy</a>

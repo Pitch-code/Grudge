@@ -8,7 +8,7 @@ import type { GameDef } from './game'
 import * as T from './table'
 
 export const DAILY_YOU = 'you'
-export const MAX_DAILY_MOVES = 200
+export const MAX_DAILY_MOVES = 400
 
 export function seeded(seed: string): Rng {
     let h = 1779033703 ^ seed.length

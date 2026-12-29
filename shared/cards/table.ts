@@ -94,7 +94,7 @@ function arm(def: GameDef<any, any, any>, t: Table, now: number, rng: Rng): void
     const actors = def.actors(t.round).map(i => ({ i, s: seatOf(t, i) }))
     // Once your cards are gone in a bot game, the rest plays out briskly.
     const you = t.kind === 'solo' ? t.order.findIndex(id => !t.seats.find(s => s.id === id)!.bot) : -1
-    const watching = you >= 0 && !def.hand(t.round, you).length
+    const watching = you >= 0 && (def.done ? def.done(t.round, you) : !def.hand(t.round, you).length)
     if (actors.some(a => a.s.bot)) t.botAt = now + Math.round(thinkMs(rng) * (watching ? 0.35 : 1))
     const people = actors.filter(a => !a.s.bot)
     if (!people.length || t.kind === 'solo') { t.turnAt = null; t.turnFor = ''; return }
