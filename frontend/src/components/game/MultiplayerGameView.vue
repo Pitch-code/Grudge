@@ -236,10 +236,13 @@
       @select="handleDrawnWildColorSelect"
     />
 
+    <ZeroTip :card="topCard" />
+
     <!-- Player Select Modal (for Number 7 swap - shows all active opponents) -->
     <PlayerSelectModal
       v-if="turnState === 'CHOOSING_PLAYER_TO_SWAP' && isMyTurn"
       :eligible-players="allOpponents.filter(o => !mpStore.eliminatedIds.has(o.user_id)).map(o => ({ id: o.user_id, name: o.name, hand: (o.hand as Card[]) || [], isEliminated: false }))"
+      :my-card-count="myHand.length"
       @select="handleSwapPlayer"
       @skip="mpStore.skipSwap()"
     />
@@ -393,6 +396,7 @@ import HandFan from './HandFan.vue'
 import OpponentChip from './OpponentChip.vue'
 import ColorPickerModal from './ColorPickerModal.vue'
 import PlayerSelectModal from './PlayerSelectModal.vue'
+import ZeroTip from './ZeroTip.vue'
 import DiscardAllPickerModal from './DiscardAllPickerModal.vue'
 import GameBackground from './GameBackground.vue'
 import SurveillanceBar from './SurveillanceBar.vue'

@@ -147,9 +147,12 @@
       @select="handleWildColorSelect"
     />
 
+    <ZeroTip :card="store.topCard" />
+
     <PlayerSelectModal
       v-if="store.turnState === 'CHOOSING_PLAYER_TO_SWAP' && isMyTurn"
       :eligible-players="store.players.filter(p => !p.isEliminated && p.id !== myPlayerId)"
+      :my-card-count="myPlayer?.hand.length ?? 0"
       @select="(id: string) => store.swapHands(id)"
       @skip="store.skipSwap()"
     />
@@ -220,6 +223,7 @@ import HandFan from './HandFan.vue'
 import CardPile from './CardPile.vue'
 import ColorPickerModal from './ColorPickerModal.vue'
 import PlayerSelectModal from './PlayerSelectModal.vue'
+import ZeroTip from './ZeroTip.vue'
 import DiscardAllPickerModal from './DiscardAllPickerModal.vue'
 import GameBackground from './GameBackground.vue'
 import SurveillanceBar from './SurveillanceBar.vue'
