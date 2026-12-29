@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
-import { ArrowLeft, Bot, CircleHelp, RotateCcw, RotateCw, WifiOff } from 'lucide-vue-next'
+import { ArrowLeft, CircleHelp, RotateCcw, RotateCw, WifiOff } from 'lucide-vue-next'
 import Button from '../ui/Button.vue'
 import Modal from '../ui/Modal.vue'
 import PlayingCard from './PlayingCard.vue'
@@ -329,8 +329,7 @@ function askLeave() {
       <ul class="et-seats" aria-label="Players">
         <li v-for="(s, i) in around" :key="s.id" :data-seat="s.id" class="et-seat" :class="{ on: view.turn === s.id, away: !s.connected, me: s.id === view.you }" :style="place(i)">
           <span class="et-disc" :style="{ '--tint': TINTS[i % TINTS.length] }">
-            <Bot v-if="s.bot" :size="20" :stroke-width="2" aria-hidden="true" /><WifiOff v-else-if="!s.connected" :size="20" :stroke-width="2" aria-label="Away" /><b v-else>{{ s.name.charAt(0).toUpperCase() }}</b>
-            <small v-if="s.bot" class="et-bot">BOT</small>
+            <WifiOff v-if="!s.connected" :size="20" :stroke-width="2" aria-label="Away" /><b v-else>{{ s.name.charAt(0).toUpperCase() }}</b>
             <span class="et-count" :class="{ low: s.cards === 1 }" :aria-label="`${s.cards} cards`">{{ s.cards }}</span>
           </span>
           <span class="et-name"><span>{{ s.id === view.you ? 'You' : s.name.replace(/^BOT /, '') }}</span></span>
@@ -476,7 +475,6 @@ function askLeave() {
 .et-count.low { background: var(--color-hazard); color: #14110a; }
 .et-name { display: flex; align-items: center; justify-content: center; gap: var(--spacing-1); max-width: 100%; margin-top: 5px; padding: 1px 6px; border-radius: var(--radius-pill); background: rgba(10, 10, 11, 0.86); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
 .et-name span { overflow: hidden; text-overflow: ellipsis; }
-.et-bot { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); padding: 0 5px; border-radius: var(--radius-pill); background: #0a0a0b; font-size: 10px; font-weight: 700; line-height: 15px; letter-spacing: 0.06em; color: #9fd8ff; }
 .et-score, .et-last { padding: 0 var(--spacing-1); border-radius: var(--radius-sm); background: rgba(10, 10, 11, 0.86); font-size: var(--text-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .et-last { color: #ffd84d; font-weight: 700; }
 

@@ -28,7 +28,7 @@ defineEmits<{ close: [] }>()
         <li><b>Ace</b>: play changes direction. With two players you go again.</li>
       </ul>
       <h3>Online</h3>
-      <p>You have 30 seconds a turn. Miss two turns in a row and a bot takes your seat. Bots are always marked BOT.</p>
+      <p>You have 30 seconds a turn. Miss two turns in a row and a bot takes your seat. Empty seats may be filled by computer players.</p>
     </div>
   </Modal>
 </template>

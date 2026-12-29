@@ -552,11 +552,11 @@ watch(
 )
 
 const gameMessage = computed(() => {
-  if (store.turnState === 'CHOOSING_PLAYER_TO_SWAP') return isMyTurn.value ? "SELECT PLAYER TO SWAP HANDS" : "BOT IS CHOOSING SWAP TARGET..."
+  if (store.turnState === 'CHOOSING_PLAYER_TO_SWAP') return isMyTurn.value ? "SELECT PLAYER TO SWAP HANDS" : "OPPONENT IS CHOOSING SWAP TARGET..."
   if (store.turnState === 'CHOOSING_ROULETTE_COLOR') return isMyTurn.value ? "INCOMING ROULETTE! CHOOSE YOUR FATE" : "ROULETTE INITIATED: WAITING FOR VICTIM..."
   if (store.turnState === 'ROULETTE_DRAWING') {
     const target = store.rouletteTargetColor?.toUpperCase() || store.currentColor.toUpperCase()
-    return isMyTurn.value ? `DANGER: YOU NEED ${target}` : `BOT IS SEEKING ${target}...`
+    return isMyTurn.value ? `DANGER: YOU NEED ${target}` : `OPPONENT IS SEEKING ${target}...`
   }
   if (stackOnMe.value && store.topCard) {
     return stackPrompt(myPlayer.value?.hand ?? [], store.topCard, store.currentColor, store.drawStack, store.stackingMode)

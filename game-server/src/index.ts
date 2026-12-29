@@ -760,7 +760,7 @@ export class GameRoomDO {
             }
             const step = houseStep(humans, ids.length)
             if (step === 1) {
-                const { id, seat } = newHouseSeat(Math.random, Date.now())
+                const { id, seat } = newHouseSeat(Math.random, Date.now(), Object.values(house).map(h => h.name))
                 house[id] = seat
                 await this.ctx.storage.put('house', house)
                 await this.broadcastPresence()
@@ -809,7 +809,7 @@ export class GameRoomDO {
         }
         const ids = [...plan.keep]
         for (let i = 0; i < plan.add; i++) {
-            const { id, seat } = newHouseSeat(Math.random, Date.now())
+            const { id, seat } = newHouseSeat(Math.random, Date.now(), Object.values(house).map(h => h.name))
             house[id] = seat
             ids.push(id)
         }

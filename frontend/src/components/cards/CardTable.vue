@@ -5,7 +5,7 @@
  * A game supplies what goes in the middle and which cards may be tapped.
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { ArrowLeft, Bot, CircleHelp, WifiOff } from 'lucide-vue-next'
+import { ArrowLeft, CircleHelp, WifiOff } from 'lucide-vue-next'
 import Button from '../ui/Button.vue'
 import Modal from '../ui/Modal.vue'
 import PlayingCard from '../eights/PlayingCard.vue'
@@ -276,9 +276,8 @@ const theme = computed(() => ({
         <li v-for="(s, i) in around" :key="s.id" :data-seat="s.id" class="ct-seat" :class="{ on: waiting(s.id), away: !s.connected }" :style="place(s.id)">
           <span class="ct-disc" :style="{ '--tint': TINTS[i % TINTS.length], '--left': s.id === view.you && turnEndsAt !== null ? clockShare : 1 }">
             <span class="ct-face">
-              <Bot v-if="s.bot" :size="20" :stroke-width="2" aria-hidden="true" /><WifiOff v-else-if="!s.connected" :size="20" :stroke-width="2" aria-label="Away" /><b v-else>{{ s.name.charAt(0).toUpperCase() }}</b>
+              <WifiOff v-if="!s.connected" :size="20" :stroke-width="2" aria-label="Away" /><b v-else>{{ s.name.charAt(0).toUpperCase() }}</b>
             </span>
-            <small v-if="s.bot" class="ct-bot">BOT</small>
             <span v-if="s.id !== view.you" class="ct-count" :aria-label="`${s.cards} cards`">{{ s.cards }}</span>
           </span>
           <span class="ct-name"><span>{{ s.id === view.you ? 'You' : s.name.replace(/^BOT /, '') }}</span></span>
@@ -383,7 +382,6 @@ const theme = computed(() => ({
 .ct-face { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(150deg, var(--tint), color-mix(in srgb, var(--tint) 45%, #000)); color: #fff; font-size: var(--text-lg); }
 .ct-seat.away { opacity: 0.55; }
 .ct-count { position: absolute; right: -8px; bottom: -3px; display: grid; place-items: center; min-width: 21px; height: 25px; padding: 0 3px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.35); background: #191722; font-size: var(--text-xs); font-weight: 700; font-variant-numeric: tabular-nums; }
-.ct-bot { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); padding: 0 5px; border-radius: var(--radius-pill); background: #0a0a0f; font-size: 10px; font-weight: 700; line-height: 15px; letter-spacing: 0.06em; color: #9fd8ff; }
 .ct-name, .ct-note { max-width: 100%; padding: 0 7px; border-radius: var(--radius-pill); background: rgba(12, 10, 18, 0.82); font-size: var(--text-xs); white-space: nowrap; }
 .ct-name { display: flex; margin-top: 5px; font-weight: 700; }
 .ct-name span { overflow: hidden; text-overflow: ellipsis; }

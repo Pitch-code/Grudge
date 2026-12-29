@@ -1,3 +1,4 @@
+import { COMPUTER_NAMES } from '../handles'
 import { describe, expect, it } from 'vitest'
 import { applyMove, deal, drawable, fits, handPoints, mayDraw, mayPass, newDeck, playable, points, rankOf, roundPoints, topOf, type Mode, type Round } from '../eights/engine'
 import { bestSuit, chooseMove } from '../eights/bot'
@@ -200,13 +201,13 @@ describe("today's deal", () => {
 
 describe('tables', () => {
     const g = () => seeded(7)
-    it('a public table fills with bots marked BOT and deals itself', () => {
+    it('a public table fills with computer players and deals itself', () => {
         const r = g(), t = T.newTable('ABCDEF', 'public', 'u1')
         T.join(t, 'u1', 'Veera', 0, r)
         expect(T.tick(t, T.PUBLIC_WAIT_MS - 1, r)).toBe(false)
         expect(T.tick(t, T.PUBLIC_WAIT_MS, r)).toBe(true)
         expect(t.seats).toHaveLength(4)
-        expect(t.seats.filter(s => s.bot).every(s => s.name.startsWith('BOT '))).toBe(true)
+        expect(t.seats.filter(s => s.bot).every(s => COMPUTER_NAMES.includes(s.name))).toBe(true)
         expect(new Set(t.seats.map(s => s.id)).size).toBe(4)
     })
     it('a person takes over a bot mid-round, and four people fill the table', () => {

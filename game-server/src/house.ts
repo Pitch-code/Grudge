@@ -13,7 +13,7 @@
  */
 
 import { BOT_LADDER, type BotProfile } from '../../shared/engine/bot'
-import { randomHandle } from '../../shared/handles'
+import { computerName } from '../../shared/handles'
 
 /** A table with people at it is topped up to this many seats. */
 export const HOUSE_FILL = 4
@@ -51,13 +51,13 @@ function pickSkin(r: number): string {
     return 'ember'
 }
 
-export function newHouseSeat(rng: () => number, now: number): { id: string; seat: HouseSeat } {
+export function newHouseSeat(rng: () => number, now: number, taken: string[] = []): { id: string; seat: HouseSeat } {
     const rung = BOT_LADDER[Math.floor(rng() * 4)]!
     return {
         // Shaped like a Supabase user id, so the wire says nothing.
         id: crypto.randomUUID(),
         seat: {
-            name: `BOT ${randomHandle(rng)}`,
+            name: computerName(rng, taken),
             skin: pickSkin(rng()),
             joinedAt: now,
             hands: 0,

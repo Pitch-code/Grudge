@@ -3,7 +3,7 @@
  * with the time passed in. The game server runs it for online tables and the
  * browser runs the same code for bot games.
  */
-import { randomHandle } from '../handles'
+import { computerName } from '../handles'
 import type { CardId, Rng } from './deck'
 import type { GameDef } from './game'
 
@@ -72,9 +72,7 @@ export function acting(t: Table): string | null {
 export type BotRng = (t: Table, seat: number, def: GameDef<any, any, any>) => Rng
 
 function newBot(t: Table, rng: Rng): Seat {
-    let name = ''
-    do name = `BOT ${randomHandle(rng).replace(/_|\d+/g, ' ').trim()}`
-    while (t.seats.some(s => s.name === name))
+    const name = computerName(rng, t.seats.map(s => s.name))
     let id = ''
     do id = `bot-${Math.floor(rng() * 1e9).toString(36)}`
     while (t.seats.some(s => s.id === id))

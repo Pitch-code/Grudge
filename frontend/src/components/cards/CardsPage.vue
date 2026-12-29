@@ -131,7 +131,7 @@ const myName = computed(() => (score.value ? auth.username : null))
     <main v-if="lobby" class="ep-main ep-room">
       <template v-if="lobby.kind === 'public'">
         <h1>{{ people >= def.seats.max ? 'Table full' : 'Finding players' }}</h1>
-        <p class="ep-quiet">{{ nextIn !== null ? `Dealing in ${nextIn}. ` : '' }}Bots fill empty seats, marked BOT.</p>
+        <p class="ep-quiet">{{ nextIn !== null ? `Dealing in ${nextIn}. ` : '' }}Computer players fill empty seats.</p>
       </template>
       <template v-else>
         <h1 class="ep-code">{{ lobby.code }}</h1>
@@ -142,7 +142,7 @@ const myName = computed(() => (score.value ? auth.username : null))
 
       <ul class="ep-people">
         <li v-for="s in lobby.seats" :key="s.id" :class="{ away: !s.connected }">
-          <Bot v-if="s.bot" :size="16" :stroke-width="2" aria-hidden="true" /><WifiOff v-else-if="!s.connected" :size="16" :stroke-width="2" aria-label="Away" />
+          <WifiOff v-if="!s.connected" :size="16" :stroke-width="2" aria-label="Away" />
           <span>{{ s.name }}</span><small v-if="s.id === lobby.you">You</small><small v-else-if="s.id === lobby.host && lobby.kind === 'private'">Host</small>
         </li>
         <li v-for="i in Math.max(0, (lobby.kind === 'public' ? usual : def.seats.max) - lobby.seats.length)" :key="`open-${i}`" class="open">Open seat</li>
@@ -223,7 +223,7 @@ const myName = computed(() => (score.value ? auth.username : null))
           <div class="open-body">
             <p class="eyebrow yellow-text">PUBLIC TABLE<span> · ONE DEAL</span></p>
             <h2>OPEN TABLE</h2>
-            <p class="ep-text">Take a seat. The cards are dealt 8 seconds after you sit down.</p>
+            <p class="ep-text">Take a seat. The cards are dealt 8 seconds after you sit down. Computer players fill empty seats.</p>
             <Button variant="secondary" size="md" block class="push yellow" :disabled="busy" @click="goOnline({ kind: 'public' })">{{ busy || reconnecting ? 'Finding a seat' : 'Take a seat' }}</Button>
           </div>
         </section>

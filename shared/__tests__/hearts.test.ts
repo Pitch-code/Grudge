@@ -1,3 +1,4 @@
+import { COMPUTER_NAMES } from '../handles'
 import { describe, expect, it } from 'vitest'
 import { hearts, legalCards, pointsOf, toPass, QUEEN, TWO, type Hearts } from '../hearts/engine'
 import { makeDeck } from '../cards/deck'
@@ -139,7 +140,7 @@ describe('the hearts table', () => {
         expect(T.start(hearts, t, 'b', 0, rng)).toBe(false)
         expect(T.start(hearts, t, 'a', 0, rng)).toBe(true)
         expect(t.seats).toHaveLength(4)
-        expect(t.seats.filter(s => s.bot).every(s => s.name.startsWith('BOT '))).toBe(true)
+        expect(t.seats.filter(s => s.bot).every(s => COMPUTER_NAMES.includes(s.name))).toBe(true)
         const seen = JSON.stringify(T.viewFor(hearts, t, 'a', 0))
         for (const c of (t.round as Hearts).hands[1]!) expect(seen).not.toContain(`"${c}"`)
         expect(T.join(hearts, t, 'c', 'C', 0, rng)).toBe('ok')
