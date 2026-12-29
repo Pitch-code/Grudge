@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
-import { ArrowLeft, CircleHelp, RotateCcw, RotateCw, WifiOff } from 'lucide-vue-next'
+import { CircleHelp, RotateCcw, RotateCw, WifiOff } from 'lucide-vue-next'
 import Button from '../ui/Button.vue'
 import Modal from '../ui/Modal.vue'
+import TableTools from '../social/TableTools.vue'
+import { useTableSocial } from '../../composables/useTableSocial'
+import { useVoiceStore } from '../../stores/voiceStore'
 import PlayingCard from './PlayingCard.vue'
 import SuitMark from './SuitMark.vue'
 import EightsRules from './EightsRules.vue'
@@ -20,6 +23,9 @@ const TINTS = ['#8a2432', '#1f5f8b', '#6a3d8f', '#9a5a12', '#2f7a3d', '#8a3a6b']
 const SUIT_WORD: Record<Suit, string> = { S: 'Spades', H: 'Hearts', D: 'Diamonds', C: 'Clubs' }
 const RANK_WORD: Record<string, string> = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' }
 const cardName = (c: CardId) => `${RANK_WORD[rankOf(c)] ?? rankOf(c)} of ${SUIT_WORD[suitOf(c)].toLowerCase()}`
+
+const { bubbles } = useTableSocial()
+const voice = useVoiceStore()
 
 const now = ref(Date.now())
 const clock = setInterval(() => { now.value = Date.now() }, 250)
@@ -305,9 +311,9 @@ function askLeave() {
 <template>
   <div ref="root" class="et" :style="{ '--card-w': `${cardW}px` }">
     <header class="et-bar">
-      <button v-focus-ring class="et-icon" aria-label="Leave the table" @click="askLeave"><ArrowLeft :size="20" :stroke-width="2" aria-hidden="true" /></button>
-      <p class="et-title">Crazy Eights<span>{{ daily ? (daily === 'scored' ? 'Today\'s deal' : 'Today\'s deal, practice') : view.mode === 'action' ? 'Action' : 'Classic' }}<template v-if="view.length === 'match'"> · first to {{ view.target }}</template></span></p>
       <button v-focus-ring class="et-icon" aria-label="Rules" @click="showRules = true"><CircleHelp :size="20" :stroke-width="2" aria-hidden="true" /></button>
+      <p class="et-title">Crazy Eights<span>{{ daily ? (daily === 'scored' ? 'Today\'s deal' : 'Today\'s deal, practice') : view.mode === 'action' ? 'Action' : 'Classic' }}<template v-if="view.length === 'match'"> · first to {{ view.target }}</template></span></p>
+      <TableTools :online="!isSolo" :you="view.you" :seats="view.seats" @leave="askLeave" />
     </header>
 
     <main ref="stage" class="et-stage">
@@ -328,11 +334,12 @@ function askLeave() {
       </div>
       <ul class="et-seats" aria-label="Players">
         <li v-for="(s, i) in around" :key="s.id" :data-seat="s.id" class="et-seat" :class="{ on: view.turn === s.id, away: !s.connected, me: s.id === view.you }" :style="place(i)">
-          <span class="et-disc" :style="{ '--tint': TINTS[i % TINTS.length] }">
+          <span v-if="bubbles[s.id]" class="et-say">{{ bubbles[s.id] }}</span>
+          <span class="et-disc" :data-speaking="voice.speakingUserIds.has(s.id) || undefined" :style="{ '--tint': TINTS[i % TINTS.length] }">
             <WifiOff v-if="!s.connected" :size="20" :stroke-width="2" aria-label="Away" /><b v-else>{{ s.name.charAt(0).toUpperCase() }}</b>
             <span class="et-count" :class="{ low: s.cards === 1 }" :aria-label="`${s.cards} cards`">{{ s.cards }}</span>
           </span>
-          <span class="et-name"><span>{{ s.id === view.you ? 'You' : s.name.replace(/^BOT /, '') }}</span></span>
+          <span class="et-name" :class="{ 'turn-flash': view.status === 'playing' && view.turn === s.id }"><span>{{ s.id === view.you ? 'You' : s.name.replace(/^BOT /, '') }}</span></span>
           <span v-if="s.cards === 1 && view.status === 'playing'" class="et-last">Last card</span>
           <span v-else-if="view.length === 'match'" class="et-score">{{ s.score }} pts</span>
         </li>
@@ -431,10 +438,10 @@ function askLeave() {
   overflow: hidden auto;
   padding-top: env(safe-area-inset-top);
 }
-.et-bar { display: flex; align-items: center; justify-content: space-between; padding: var(--spacing-1) var(--spacing-2); }
+.et-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-1); padding: var(--spacing-1) var(--spacing-2); }
 .et-icon { display: grid; place-items: center; width: 44px; height: 44px; background: none; border: none; border-radius: var(--radius-md); color: var(--text-secondary); cursor: pointer; }
 .et-icon:hover { color: var(--text-primary); }
-.et-title { font-size: var(--text-base); font-weight: 700; text-align: center; line-height: 1.2; }
+.et-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-base); font-weight: 700; text-align: center; line-height: 1.2; }
 .et-title span { display: block; font-size: var(--text-xs); font-weight: 500; color: var(--text-secondary); }
 
 .et-stage { position: relative; flex: 1; min-height: 340px; }
@@ -556,4 +563,7 @@ function askLeave() {
   .et-score, .et-last { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .et-stock.call, .et-card.no { animation: none; } .et-card, .et-clock i { transition: none; } }
+.et-say { position: absolute; bottom: 100%; left: 50%; z-index: 30; transform: translate(-50%, 8px); width: max-content; max-width: 130px; padding: 4px 9px; border-radius: 12px; background: #fff; color: #14110a; font-size: var(--text-xs); font-weight: 600; line-height: 1.25; text-align: center; overflow-wrap: anywhere; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5); pointer-events: none; }
+.et-disc[data-speaking] { outline: 3px solid var(--color-neon-green); outline-offset: 2px; }
+@media (max-width: 374px) { .et-icon { width: 36px; height: 36px; } .et-title { font-size: var(--text-sm); } }
 </style>

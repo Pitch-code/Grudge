@@ -6,6 +6,7 @@
  * Module scope on purpose: signing a guest in swaps the whole app for the
  * loading screen, and what the player asked for has to survive that.
  */
+import { connectSocial, leaveSocial, receiveSocial } from './useTableSocial'
 import { computed, ref, shallowRef } from 'vue'
 import { useAuthStore } from '../stores/authStore'
 import { supabase } from '../lib/supabase'
@@ -193,6 +194,7 @@ async function token(): Promise<string> {
 }
 
 function giveUp(text: string): void {
+    leaveSocial()
     closeSocket()
     code = ''
     view.value = null
@@ -210,12 +212,14 @@ function connect(room: string): void {
     ws.onopen = async () => {
         const t = await token()
         if (socket === ws) send({ t: 'auth', token: t, name: useAuthStore().username })
+        connectSocial(send)
         clearInterval(pingTimer)
         pingTimer = setInterval(() => { if (ws.readyState === WebSocket.OPEN) ws.send('{"t":"ping"}') }, PING_MS)
     }
     ws.onmessage = (e) => {
         let m: T.EightsServerMsg | { t: 'pong' }
         try { m = JSON.parse(String(e.data)) } catch { return }
+        if (receiveSocial(m)) return
         if (m.t === 'view') {
             tries = 0
             misses = 0
@@ -304,6 +308,7 @@ function stopSolo(): void {
 }
 
 function leave(): void {
+    leaveSocial()
     stopSolo()
     send({ t: 'leave' })
     closeSocket()

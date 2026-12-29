@@ -18,7 +18,7 @@
       :size="avatarSize"
     />
     <span class="seat-chip-info">
-      <span class="seat-chip-name">{{ name }}</span>
+      <span class="seat-chip-name" :class="{ 'turn-flash': isTurn && !isEliminated }">{{ name }}</span>
       <span v-if="badge" class="seat-chip-rank" :style="{ color: rankColor }">{{ badge.title }}</span>
       <span v-if="aim" class="seat-chip-count" :class="{ hostile: aim.hostile }">{{ aim.label }}</span>
       <span v-else-if="isEliminated" class="seat-chip-count is-out">OUT</span>
@@ -103,6 +103,13 @@ const ariaLabel = computed(() => {
 .seat-chip--right .seat-chip-info {
   align-items: flex-end;
 }
+
+.seat-chip-name.turn-flash {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+}
+.seat-chip--right .seat-chip-name.turn-flash { align-self: flex-end; }
 
 .seat-chip-name {
   font-family: var(--font-body);

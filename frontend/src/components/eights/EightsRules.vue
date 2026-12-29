@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { X } from 'lucide-vue-next'
 import Modal from '../ui/Modal.vue'
+import RulesTabs from '../RulesTabs.vue'
 defineEmits<{ close: [] }>()
 </script>
 
@@ -8,6 +9,7 @@ defineEmits<{ close: [] }>()
   <Modal close-on-backdrop aria-label="Crazy Eights rules" @close="$emit('close')">
     <div class="er">
       <header><h2>How to play</h2><button v-focus-ring aria-label="Close" @click="$emit('close')"><X :size="20" :stroke-width="2" aria-hidden="true" /></button></header>
+      <RulesTabs />
       <p class="lead">Be the first to get rid of all your cards.</p>
       <h3>Your turn</h3>
       <ul>

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /** A classic card game's home, lobby and table, laid out like the Mercy lobby. */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { ArrowRight, Bot, Check, ChevronRight, Copy, Flame, Hash, Minus, Plus, Share2, ShieldCheck, WifiOff } from 'lucide-vue-next'
+import { ArrowRight, Bot, Check, ChevronRight, Copy, Flame, Hash, Minus, Plus, Share2, ShieldCheck } from 'lucide-vue-next'
 import Avatar from '../Avatar.vue'
 import Button from '../ui/Button.vue'
 import Modal from '../ui/Modal.vue'
 import GameSwitch from '../GameSwitch.vue'
 import SiteFooter from '../SiteFooter.vue'
+import TableTools from '../social/TableTools.vue'
+import WaitingTable from '../social/WaitingTable.vue'
 import TableArt from './TableArt.vue'
 import { META } from './meta'
 import { useAuthStore } from '../../stores/authStore'
@@ -125,13 +127,14 @@ const myName = computed(() => (score.value ? auth.username : null))
     <header class="ep-bar">
       <a href="/" class="ep-brand" @click.prevent="navigate({ name: 'home' })"><span>MERCY</span> DECK</a>
       <button v-if="auth.isAuthenticated && !lobby" v-focus-ring class="ep-me" @click="openAccountModal()"><Avatar :uid="auth.user?.id" :name="auth.username" :size="24" /><span>{{ auth.username }}</span></button>
+      <TableTools v-if="lobby" online :you="lobby.you" :seats="lobby.seats" @leave="leaveTable" />
     </header>
 
     <!-- Waiting at an online table -->
     <main v-if="lobby" class="ep-main ep-room">
       <template v-if="lobby.kind === 'public'">
         <h1>{{ people >= def.seats.max ? 'Table full' : 'Finding players' }}</h1>
-        <p class="ep-quiet">{{ nextIn !== null ? `Dealing in ${nextIn}. ` : '' }}Computer players fill empty seats.</p>
+        <p class="ep-quiet">You are at the table. Anyone who joins now plays with you.</p>
       </template>
       <template v-else>
         <h1 class="ep-code">{{ lobby.code }}</h1>
@@ -140,13 +143,7 @@ const myName = computed(() => (score.value ? auth.username : null))
         </Button>
       </template>
 
-      <ul class="ep-people">
-        <li v-for="s in lobby.seats" :key="s.id" :class="{ away: !s.connected }">
-          <WifiOff v-if="!s.connected" :size="16" :stroke-width="2" aria-label="Away" />
-          <span>{{ s.name }}</span><small v-if="s.id === lobby.you">You</small><small v-else-if="s.id === lobby.host && lobby.kind === 'private'">Host</small>
-        </li>
-        <li v-for="i in Math.max(0, (lobby.kind === 'public' ? usual : def.seats.max) - lobby.seats.length)" :key="`open-${i}`" class="open">Open seat</li>
-      </ul>
+      <WaitingTable :seats="lobby.seats" :total="lobby.kind === 'public' ? usual : def.seats.max" :you="lobby.you" :host="lobby.kind === 'private' ? lobby.host : undefined" :seconds="lobby.kind === 'public' ? nextIn : null" />
 
       <template v-if="lobby.kind === 'private'">
         <template v-if="isHost">
@@ -298,12 +295,6 @@ h2 { font-size: var(--text-xl); }
 .ep-link { min-height: 44px; background: none; border: none; color: var(--text-secondary); font: inherit; font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ep-room { gap: var(--spacing-4); text-align: center; padding-top: var(--spacing-6); }
 .ep-code { letter-spacing: 0.12em; }
-.ep-people { list-style: none; display: grid; gap: var(--spacing-2); }
-.ep-people li { display: flex; align-items: center; gap: var(--spacing-2); min-height: 48px; padding: 0 var(--spacing-4); border-radius: var(--radius-md); background: var(--surface-metal-dark); font-weight: 600; }
-.ep-people li.open { background: none; border: 1px dashed #34383e; color: var(--text-muted); font-weight: 500; }
-.ep-people li.away { opacity: 0.55; }
-.ep-people span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ep-people small { margin-left: auto; color: var(--text-secondary); font-weight: 500; }
 
 /* Home: the Mercy lobby's grid and cards */
 .ep-home { width: 100%; max-width: 600px; margin: 0 auto; padding: var(--spacing-8) var(--spacing-4); display: flex; flex-direction: column; gap: var(--spacing-3); }

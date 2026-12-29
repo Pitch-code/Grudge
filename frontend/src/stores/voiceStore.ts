@@ -61,6 +61,9 @@ export const useVoiceStore = defineStore('voice', () => {
     const selfUserId = ref<string | null>(null)
 
     let meeting: RtkMeeting | null = null
+    /** How a card table asks for a token. Mercy's rooms use the multiplayer store. */
+    let transport: (() => void) | null = null
+    function useTransport(send: (() => void) | null) { transport = send }
     let tokenTimer: ReturnType<typeof setTimeout> | null = null
     let voiceLiveAt = 0
     const speakingTimers = new Map<string, ReturnType<typeof setTimeout>>()
@@ -79,7 +82,8 @@ export const useVoiceStore = defineStore('voice', () => {
         if (state.value !== 'off' && state.value !== 'error') return
         errorText.value = null
         state.value = 'requesting-token'
-        useMultiplayerStore().requestVoiceJoin()
+        if (transport) transport()
+        else useMultiplayerStore().requestVoiceJoin()
         tokenTimer = setTimeout(() => {
             if (state.value === 'requesting-token') fail('No answer from the game server')
         }, TOKEN_TIMEOUT_MS)
@@ -122,6 +126,13 @@ export const useVoiceStore = defineStore('voice', () => {
         clearTokenTimer()
         available.value = false
         state.value = 'off'
+    }
+
+    /** A card table's server could not make a token this time. */
+    function onVoiceFailed() {
+        if (state.value !== 'requesting-token') return
+        clearTokenTimer()
+        fail('Could not start voice. Try again.')
     }
 
     function participantUserId(peerId: string): string | null {
@@ -335,5 +346,7 @@ export const useVoiceStore = defineStore('voice', () => {
         kickFromVoice,
         onVoiceToken,
         onVoiceUnavailable,
+        onVoiceFailed,
+        useTransport,
     }
 })

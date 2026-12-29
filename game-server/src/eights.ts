@@ -7,13 +7,15 @@
  */
 import { verifySupabaseToken, type AuthEnv } from './auth'
 import { cleanName } from './validate'
+import { TableSocial } from './social'
+import type { VoiceEnv } from './voice'
 import { MAX_SOCKETS_PER_USER, MAX_UNSIGNED_SOCKETS, frameTooBig, newBucket, overCap, socketVerdict, type Bucket } from './socketLimit'
 import { ROOM_CODE_ALPHABET, isRoomCode, normalizeRoomCode } from '../../shared/roomCode'
 import * as T from '../../shared/eights/table'
 import type { Move, Suit } from '../../shared/eights/engine'
 import { MAX_DAILY_MOVES, betterDaily, isDay, verifyDaily, type DailyBoard, type DailyScore } from '../../shared/eights/daily'
 
-export interface EightsEnv extends AuthEnv {
+export interface EightsEnv extends AuthEnv, VoiceEnv {
     EIGHTS: DurableObjectNamespace
     CREATE_LIMITER?: RateLimit
     JOIN_LIMITER?: RateLimit
@@ -137,9 +139,11 @@ export class EightsRoomDO {
     private gcAt = 0
     private listed = ''
     private buckets = new WeakMap<WebSocket, Bucket>()
+    private social: TableSocial
 
     constructor(private ctx: DurableObjectState, private env: EightsEnv) {
         ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'))
+        this.social = new TableSocial(ctx.storage, env)
         void ctx.blockConcurrencyWhile(async () => {
             const saved = await ctx.storage.get<{ table: T.Table; gcAt: number }>('room')
             if (!saved) return
@@ -310,6 +314,20 @@ export class EightsRoomDO {
         const t = this.table
         if (!id || !t) return
 
+        if (msg.t === 'chat' || msg.t === 'voice-join') {
+            const seat = t.seats.find(s => s.id === id && !s.bot)
+            if (!seat) return
+            const from = { userId: id, name: seat.name, isHost: t.kind === 'private' && t.host === id }
+            if (msg.t === 'chat') {
+                const line = this.social.chat(from, msg.text, now)
+                if (line) for (const s of this.ctx.getWebSockets()) if (this.tag(s).userId) this.send(s, line)
+            } else {
+                const answer = await this.social.voice(from, `${t.code}`, now)
+                if (answer) this.send(ws, answer)
+            }
+            return
+        }
+
         let changed = false
         if (msg.t === 'move') {
             const m = cleanMove(msg.move)
@@ -380,6 +398,7 @@ export class EightsRoomDO {
             this.table = null
             this.gcAt = 0
             if (t.kind === 'public') await post(directory(this.env), '/list', { code: t.code, people: 0 }).catch(() => undefined)
+            await this.social.close()
             await this.ctx.storage.deleteAll()
             return
         }

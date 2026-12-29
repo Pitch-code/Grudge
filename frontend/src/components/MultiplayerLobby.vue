@@ -512,7 +512,7 @@
                 :style="soloWaiting ? { animationDelay: `${(i - 1) * 0.5}s` } : undefined"
               >
                 <div class="player-avatar empty">+</div>
-                <span class="player-name muted">Waiting…</span>
+                <span class="player-name muted">Waiting for a player…</span>
               </div>
             </template>
           </div>

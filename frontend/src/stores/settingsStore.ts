@@ -61,6 +61,8 @@ export const useSettingsStore = defineStore('settings', () => {
     // wired in main.ts.
     watch(reducedMotion, (reduced) => {
         if (typeof window !== 'undefined') {
+            // For plain CSS animations, which only see the system setting.
+            globalThis.document?.documentElement.classList.toggle('calm-motion', reduced)
             window.dispatchEvent(new CustomEvent('uno:motion-override', { detail: { reduced } }))
         }
     }, { immediate: true })

@@ -301,3 +301,9 @@ button {
     animation: none;
   }
 }
+
+/* The name of whoever is playing now flashes, at every table. */
+.turn-flash { animation: turn-flash 1.1s steps(1, end) infinite; background: #ffcc00 !important; color: #14110a !important; box-shadow: 0 0 14px rgba(255, 204, 0, 0.9); }
+@keyframes turn-flash { 50% { background: #14110a; color: #ffcc00; box-shadow: 0 0 0 1px #ffcc00; } }
+@media (prefers-reduced-motion: reduce) { .turn-flash { animation: none; } }
+.calm-motion .turn-flash { animation: none; }

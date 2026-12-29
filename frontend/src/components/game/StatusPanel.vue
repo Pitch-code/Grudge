@@ -5,7 +5,7 @@
     <div
       v-if="turnLabel"
       class="turn-indicator"
-      :class="{ mine: turnIsMine }"
+      :class="[{ mine: turnIsMine }, 'turn-flash']"
       role="status"
       aria-live="polite"
     >

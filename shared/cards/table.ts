@@ -6,6 +6,7 @@
 import { computerName } from '../handles'
 import type { CardId, Rng } from './deck'
 import type { GameDef } from './game'
+import type { SocialClientMsg, SocialServerMsg } from '../tableSocial'
 
 export type Kind = 'solo' | 'private' | 'public'
 export type Length = 'round' | 'match'
@@ -379,6 +380,7 @@ export function viewFor<V>(def: GameDef<any, any, V>, t: Table, id: string, now:
 // --- Messages between the website and the server ---
 
 export type CardsClientMsg =
+    | SocialClientMsg
     | { t: 'auth'; token: string; name: string }
     | { t: 'move'; key: string; move: unknown }
     | { t: 'start' }
@@ -387,4 +389,4 @@ export type CardsClientMsg =
     | { t: 'leave' }
 
 export type CardsError = 'unauthorized' | 'room-not-found' | 'full'
-export type CardsServerMsg = { t: 'view'; view: TableView } | { t: 'error'; code: CardsError }
+export type CardsServerMsg = SocialServerMsg | { t: 'view'; view: TableView } | { t: 'error'; code: CardsError }

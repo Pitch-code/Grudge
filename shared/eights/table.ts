@@ -6,6 +6,7 @@
 import { computerName } from '../handles'
 import { MAX_PLAYERS, applyMove, deal, drawable, handPoints, roundPoints, topOf, type CardId, type Happened, type Mode, type Move, type Rng, type Round, type Suit } from './engine'
 import { chooseMove } from './bot'
+import type { SocialClientMsg, SocialServerMsg } from '../tableSocial'
 
 export type Kind = 'solo' | 'private' | 'public'
 /** One round, or rounds until someone reaches the target score. */
@@ -391,6 +392,7 @@ export function viewFor(t: Table, id: string, now: number): TableView {
 // --- Messages between the website and the server ---
 
 export type EightsClientMsg =
+    | SocialClientMsg
     | { t: 'auth'; token: string; name: string }
     | { t: 'move'; n: number; move: Move }
     | { t: 'start' }
@@ -400,5 +402,6 @@ export type EightsClientMsg =
 
 export type EightsError = 'unauthorized' | 'room-not-found' | 'full' | 'replaced'
 export type EightsServerMsg =
+    | SocialServerMsg
     | { t: 'view'; view: TableView }
     | { t: 'error'; code: EightsError }

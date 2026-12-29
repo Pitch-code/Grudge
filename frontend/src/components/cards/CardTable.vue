@@ -5,9 +5,12 @@
  * A game supplies what goes in the middle and which cards may be tapped.
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { ArrowLeft, CircleHelp, WifiOff } from 'lucide-vue-next'
+import { CircleHelp, WifiOff } from 'lucide-vue-next'
 import Button from '../ui/Button.vue'
 import Modal from '../ui/Modal.vue'
+import TableTools from '../social/TableTools.vue'
+import { useTableSocial } from '../../composables/useTableSocial'
+import { useVoiceStore } from '../../stores/voiceStore'
 import PlayingCard from '../eights/PlayingCard.vue'
 import { META } from './meta'
 import { useCardGame } from '../../composables/useCardGame'
@@ -50,6 +53,9 @@ const SUIT_WORD: Record<string, string> = { S: 'spades', H: 'hearts', D: 'diamon
 const RANK_WORD: Record<string, string> = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' }
 const cardName = (c: CardId) => { const [s, r] = c.split('-'); return `${RANK_WORD[r!] ?? r} of ${SUIT_WORD[s!]}` }
 const TINTS = ['#e0455f', '#2f86c9', '#8a55c9', '#d18a1d']
+
+const { bubbles } = useTableSocial()
+const voice = useVoiceStore()
 
 const now = ref(Date.now())
 const clock = setInterval(() => { now.value = Date.now() }, 200)
@@ -266,9 +272,9 @@ const theme = computed(() => ({
 <template>
   <div ref="root" class="ct" :style="theme">
     <header class="ct-bar">
-      <button v-focus-ring class="ct-icon" aria-label="Leave the table" @click="askLeave"><ArrowLeft :size="20" :stroke-width="2" aria-hidden="true" /></button>
-      <p class="ct-title">{{ meta.name }}<span>{{ daily ? (daily === 'scored' ? "Today's deal" : "Today's deal, practice") : view.length === 'match' ? meta.matchLabel : 'One deal' }}</span></p>
       <button v-focus-ring class="ct-icon" aria-label="Rules" @click="showRules = true"><CircleHelp :size="20" :stroke-width="2" aria-hidden="true" /></button>
+      <p class="ct-title">{{ meta.name }}<span>{{ daily ? (daily === 'scored' ? "Today's deal" : "Today's deal, practice") : view.length === 'match' ? meta.matchLabel : 'One deal' }}</span></p>
+      <TableTools :online="!isSolo" :you="view.you" :seats="view.seats" @leave="askLeave" />
     </header>
 
     <main ref="stage" class="ct-stage">
@@ -276,13 +282,14 @@ const theme = computed(() => ({
       <div class="ct-center"><slot name="center" :angle-of="angleOf" :oval="oval" /></div>
       <ul class="ct-seats" aria-label="Players">
         <li v-for="(s, i) in around" :key="s.id" :data-seat="s.id" class="ct-seat" :class="{ on: waiting(s.id), away: !s.connected }" :style="place(s.id)">
-          <span class="ct-disc" :style="{ '--tint': TINTS[i % TINTS.length], '--left': s.id === view.you && turnEndsAt !== null ? clockShare : 1 }">
+          <span v-if="bubbles[s.id]" class="ct-say">{{ bubbles[s.id] }}</span>
+          <span class="ct-disc" :data-speaking="voice.speakingUserIds.has(s.id) || undefined" :style="{ '--tint': TINTS[i % TINTS.length], '--left': s.id === view.you && turnEndsAt !== null ? clockShare : 1 }">
             <span class="ct-face">
               <WifiOff v-if="!s.connected" :size="20" :stroke-width="2" aria-label="Away" /><b v-else>{{ s.name.charAt(0).toUpperCase() }}</b>
             </span>
             <span v-if="s.id !== view.you" class="ct-count" :aria-label="`${s.cards} cards`">{{ s.cards }}</span>
           </span>
-          <span class="ct-name"><span>{{ s.id === view.you ? 'You' : s.name.replace(/^BOT /, '') }}</span></span>
+          <span class="ct-name" :class="{ 'turn-flash': view.status === 'playing' && waiting(s.id) }"><span>{{ s.id === view.you ? 'You' : s.name.replace(/^BOT /, '') }}</span></span>
           <span class="ct-note">{{ notes[s.id] }}</span>
           <slot name="seat" :seat="s" />
         </li>
@@ -356,10 +363,10 @@ const theme = computed(() => ({
     radial-gradient(ellipse 90% 55% at 50% 38%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%),
     linear-gradient(180deg, #12101a, #08070c);
 }
-.ct-bar { display: flex; align-items: center; justify-content: space-between; padding: var(--spacing-1) var(--spacing-2); }
+.ct-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-1); padding: var(--spacing-1) var(--spacing-2); }
 .ct-icon { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.05); color: var(--text-secondary); cursor: pointer; }
 .ct-icon:hover { color: var(--text-primary); }
-.ct-title { font-size: var(--text-base); font-weight: 700; text-align: center; line-height: 1.2; }
+.ct-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-base); font-weight: 700; text-align: center; line-height: 1.2; }
 .ct-title span { display: block; font-size: var(--text-xs); font-weight: 500; color: var(--text-secondary); }
 
 .ct-stage { position: relative; flex: 1; min-height: 330px; }
@@ -441,4 +448,7 @@ const theme = computed(() => ({
   .ct-act { min-height: 34px; }
   .ct-me { padding-bottom: env(safe-area-inset-bottom); }
 }
+.ct-say { position: absolute; bottom: 100%; left: 50%; z-index: 30; transform: translate(-50%, 8px); width: max-content; max-width: 130px; padding: 4px 9px; border-radius: 12px; background: #fff; color: #14110a; font-size: var(--text-xs); font-weight: 600; line-height: 1.25; text-align: center; overflow-wrap: anywhere; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5); pointer-events: none; }
+.ct-disc[data-speaking] { outline: 3px solid var(--color-neon-green); outline-offset: 2px; }
+@media (max-width: 374px) { .ct-icon { width: 36px; height: 36px; } .ct-title { font-size: var(--text-sm); } }
 </style>

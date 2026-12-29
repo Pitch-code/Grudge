@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { X } from 'lucide-vue-next'
 import Modal from '../ui/Modal.vue'
+import RulesTabs from '../RulesTabs.vue'
 defineProps<{ title: string }>()
 defineEmits<{ close: [] }>()
 </script>
@@ -9,6 +10,7 @@ defineEmits<{ close: [] }>()
   <Modal close-on-backdrop :aria-label="title" @close="$emit('close')">
     <div class="rs">
       <header><h2>How to play</h2><button v-focus-ring aria-label="Close" @click="$emit('close')"><X :size="20" :stroke-width="2" aria-hidden="true" /></button></header>
+      <RulesTabs />
       <slot />
     </div>
   </Modal>
