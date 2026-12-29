@@ -12,6 +12,9 @@ import {
 } from 'vue-router'
 import { isRoomCode, normalizeRoomCode, ROOM_CODE_ALPHABET, ROOM_CODE_MAX, ROOM_CODE_MIN } from '@roomCode'
 
+/** The classic card games with a page at /<id>. */
+export const CARD_GAME_IDS = ['hearts'] as const
+
 /** Which board /leaderboard opens on. Absent means the daily deal. */
 export type LeaderboardTab = 'daily' | 'weekly' | 'alltime' | 'cup'
 
@@ -33,6 +36,7 @@ export type Route =
     | { name: 'friends' }
     | { name: 'dare'; code: string; date: string }
     | { name: 'eights'; code?: string }
+    | { name: 'cards'; game: string; code?: string }
 
 // ponytail: every route renders nothing. App.vue draws the screen from the route's name.
 const Screen = { render: () => null }
@@ -73,6 +77,8 @@ export const router = createRouter({
         { path: '/d/:code([A-Za-z0-9]{4,32})/:date(\\d{4}-\\d{2}-\\d{2})', name: 'dare', component: Screen },
         // Crazy Eights: its home, and a table by code.
         { path: `/crazy-eights/:code([${ROOM_CODE_ALPHABET}]{${ROOM_CODE_MIN},${ROOM_CODE_MAX}})?`, name: 'eights', component: Screen },
+        // Hearts and the classic games that follow: each has a home and tables by code.
+        { path: `/:game(${CARD_GAME_IDS.join('|')})/:code([${ROOM_CODE_ALPHABET}]{${ROOM_CODE_MIN},${ROOM_CODE_MAX}})?`, name: 'cards', component: Screen },
         // Keeps the query and hash, where invite codes and auth redirects ride.
         { path: '/:rest(.*)*', redirect: '/' },
     ],
@@ -89,6 +95,10 @@ export function toRoute(r: Pick<RouteLocationGeneric, 'name' | 'params'>): Route
     if (r.name === 'public' || r.name === 'daily' || r.name === 'bot' || r.name === 'friends') return { name: r.name }
     if (r.name === 'room') return { name: 'room', code: normalizeRoomCode(p.code!) }
     if (r.name === 'eights') return p.code ? { name: 'eights', code: normalizeRoomCode(p.code) } : { name: 'eights' }
+    if (r.name === 'cards') {
+        const game = p.game!.toLowerCase()
+        return p.code ? { name: 'cards', game, code: normalizeRoomCode(p.code) } : { name: 'cards', game }
+    }
     if (r.name === 'dare') return { name: 'dare', code: p.code!, date: p.date! }
     return { name: 'home' }
 }
@@ -105,6 +115,7 @@ export function routePath(route: Route): string {
     if (route.name === 'dare') return `/d/${route.code}/${route.date}`
     if (route.name === 'badges' && route.badge) return `/badges/${route.badge}`
     if (route.name === 'eights') return route.code ? `/crazy-eights/${route.code}` : '/crazy-eights'
+    if (route.name === 'cards') return route.code ? `/${route.game}/${route.code}` : `/${route.game}`
     if (route.name === 'home') return '/'
     return `/${route.name}`
 }

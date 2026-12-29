@@ -91,8 +91,11 @@
         </p>
         <!-- A pair: each link's own padding is the only space between them. -->
         <div class="hero-links">
+          <button type="button" class="rules-peek" @click="navigate({ name: 'cards', game: 'hearts' })">
+            New: play Hearts <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" />
+          </button>
           <button type="button" class="rules-peek" @click="navigate({ name: 'eights' })">
-            New: play Crazy Eights <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" />
+            Play Crazy Eights <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" />
           </button>
           <button type="button" class="rules-peek" @click="showRules = true">
             New to MercyDeck? See how it works

@@ -9,7 +9,7 @@ import { rankOf, suitOf, type CardId } from '../../../../shared/eights/engine'
  * hearts and diamonds, are never confused on a small phone. Eights are the
  * black and gold cards. Set the size with --card-w on a parent.
  */
-const props = defineProps<{ card?: CardId; back?: boolean }>()
+const props = defineProps<{ card?: CardId; back?: boolean; plain?: boolean }>()
 const suit = computed(() => (props.card ? suitOf(props.card) : 'S'))
 const rank = computed(() => (props.card ? rankOf(props.card) : 'A'))
 const court = computed(() => ['J', 'Q', 'K'].includes(rank.value))
@@ -19,9 +19,9 @@ const court = computed(() => ['J', 'Q', 'K'].includes(rank.value))
   <span v-if="back || !card" class="pc pc--back" aria-hidden="true">
     <span class="back-frame"><SuitMark suit="S" /><SuitMark suit="H" /><SuitMark suit="C" /><SuitMark suit="D" /></span>
   </span>
-  <span v-else class="pc" :class="[`pc--${suit}`, { 'pc--eight': rank === '8', 'pc--ten': rank === '10' }]" aria-hidden="true">
+  <span v-else class="pc" :class="[`pc--${suit}`, { 'pc--eight': rank === '8' && !plain, 'pc--ten': rank === '10' }]" aria-hidden="true">
     <span class="corner"><b>{{ rank }}</b><SuitMark :suit="suit" /></span>
-    <template v-if="rank === '8'">
+    <template v-if="rank === '8' && !plain">
       <span class="wild"><SuitMark suit="S" class="w-s" /><SuitMark suit="H" class="w-h" /><SuitMark suit="C" class="w-c" /><SuitMark suit="D" class="w-d" /></span>
     </template>
     <template v-else-if="court">
