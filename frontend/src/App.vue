@@ -111,6 +111,10 @@
       @home="navigate({ name: 'home' })"
     />
 
+    <!-- Crazy Eights: its own home and tables. Works signed out; going online
+         signs a visitor in as a guest. -->
+    <EightsPage v-else-if="onEights" />
+
     <!-- Not authenticated -->
     <template v-else-if="!authStore.isAuthenticated">
       <AuthView v-if="showAuthView" @back="showAuthView = false" :initial-mode="authMode" />
@@ -288,6 +292,7 @@ const ReleaseCard = defineAsyncComponent(() => import('./components/ReleaseCard.
 const AnnouncementModal = defineAsyncComponent(() => import('./components/AnnouncementModal.vue'))
 const CupAnnouncement = defineAsyncComponent(() => import('./components/CupAnnouncement.vue'))
 const MultiplayerLobby = defineAsyncComponent(() => import('./components/MultiplayerLobby.vue'))
+const EightsPage = defineAsyncComponent(() => import('./components/eights/EightsPage.vue'))
 const FollowsPage = defineAsyncComponent(() => import('./components/FollowsPage.vue'))
 const LeaderboardPage = defineAsyncComponent(() => import('./components/LeaderboardPage.vue'))
 const BadgesPage = defineAsyncComponent(() => import('./components/BadgesPage.vue'))
@@ -411,9 +416,11 @@ const resetLoading = ref(false)
 // Virtual page views: most screens share the / URL, so GA otherwise sees one
 // eternal page. One page_view per screen gives time-per-screen for free
 // in GA's standard engagement reports. Mirrors the template's v-if chain.
+// Crazy Eights counts as being in a match, so no toast, card or chat opens over it.
+const onEights = computed(() => currentRoute.value.name === 'eights' && !mpStore.currentGame)
 const inMpMatch = computed(() => {
   const s = mpStore.currentGame?.status
-  return s === 'playing' || s === 'finished'
+  return s === 'playing' || s === 'finished' || onEights.value
 })
 // A match starting under the account modal (a private room's host pressed
 // START) takes the screen, as the old full-screen claim page used to give way.
@@ -434,6 +441,7 @@ const currentScreen = computed(() => {
   if (currentRoute.value.name === 'profileGames' && !inMpMatch.value) return 'profile_games'
   if (currentRoute.value.name === 'follows' && !inMpMatch.value) return 'follows'
   if (currentRoute.value.name === 'changelog' && !inMpMatch.value) return 'changelog'
+  if (onEights.value) return 'crazy_eights'
   if (!authStore.isAuthenticated) return showAuthView.value ? 'auth' : 'landing'
   if (inMpMatch.value) return 'mp_game'
   if (mpStore.currentGame?.status === 'waiting') return 'waiting_room'

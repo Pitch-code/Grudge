@@ -25,12 +25,13 @@ import { chatFrame, type RecentChat } from './tableChat'
 import type { StackingMode } from '../../shared/engine'
 import { CUP_BETWEEN_GAMES_MS, CUP_GAMES, CUP_RULES, CUP_SEAT_WAIT_MS, addGame, newSeries, seriesResults, tallyVotes, votingOpen, type CupSeries } from './cup'
 import { directorTick, type CupTableInfo, type TableStatus } from './cupDirector'
+import { handleEights, type EightsEnv } from './eights'
 import { cupEmailConfigured, sendCupEmails, verifyUser, type CupEmailEnv, type CupEmailRow } from './cupEmail'
 
 // Where this Worker answers, for links in cup emails (the unsubscribe page).
 const WORKER_URL = 'https://uno-game-server.shekhaliul44.workers.dev'
 
-interface Env extends AuthEnv, VoiceEnv, PushEnv, AppleEnv, CupEmailEnv {
+interface Env extends AuthEnv, VoiceEnv, PushEnv, AppleEnv, CupEmailEnv, EightsEnv {
     ROOM: DurableObjectNamespace
     /** Optional wrangler secret; enables server-side game_results persistence. */
     SUPABASE_SERVICE_KEY?: string
@@ -206,6 +207,8 @@ function withCors(res: Response, req: Request): Response {
     return out
 }
 
+export { EightsRoomDO } from './eights'
+
 export default {
     async fetch(req: Request, env: Env): Promise<Response> {
         const url = new URL(req.url)
@@ -224,6 +227,13 @@ export default {
                     'Vary': 'Origin',
                 },
             })
+        }
+
+        // Crazy Eights keeps its own tables (eights.ts).
+        if (url.pathname.startsWith('/eights/')) {
+            const res = await handleEights(req, env, url, ip, hint)
+            // A socket upgrade must be passed on untouched.
+            return res.status === 101 ? res : withCors(res, req)
         }
 
         // Create a room: run the placement lottery and activate the winner.

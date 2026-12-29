@@ -77,6 +77,7 @@
     </header>
 
     <div class="lobby-content" :class="{ 'lobby-content--top': !mpStore.currentGame }">
+      <GameSwitch v-if="!mpStore.currentGame" current="mercy" />
       <!-- Dead invite/room code: rooms close when everyone leaves, so a stale
            link can never succeed — offer escape hatches instead of a retry trap. -->
       <div v-if="roomEnded" class="room-ended-card" role="alert">
@@ -671,6 +672,7 @@
 
 <script setup lang="ts">
 import GrudgeBook from './GrudgeBook.vue'
+import GameSwitch from './GameSwitch.vue'
 import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch } from 'vue'
 import { ArrowRight, Bot, Check, ChevronDown, ChevronRight, Copy, Flame, Hash, HelpCircle, Info, Menu as MenuIcon, Pencil, Send, Share2, Shield, ShieldCheck, Users, Volume1, VolumeX, X } from 'lucide-vue-next'
 import { useRetentionStore } from '../stores/retentionStore'
