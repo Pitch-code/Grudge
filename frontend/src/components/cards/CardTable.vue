@@ -30,7 +30,10 @@ const props = defineProps<{
   action: { label: string; disabled: boolean; run: () => void } | null
   /** A line under each seat. */
   notes: Record<string, string>
+  /** Where a card that leaves the screen goes: a seat id, a `data-spot` name, or nowhere. */
   exitTo: (card: CardId, before: TableView<any>) => string | null
+  /** The round has only just been dealt, so deal it on screen. */
+  fresh: boolean
 }>()
 const emit = defineEmits<{ card: [CardId]; leave: [] }>()
 
@@ -88,13 +91,15 @@ const cardW = computed(() => (win.value.h < 480 ? 46 : win.value.h < 640 ? 56 : 
 const fan = computed(() => {
   const n = props.hand.length
   const room = Math.min(win.value.w, 900) - 24 - cardW.value * 0.5
-  const step = n < 2 ? 0 : Math.min(cardW.value * 0.7, (room - cardW.value) / (n - 1))
+  // A big hand keeps enough of each card showing to read it, and scrolls.
+  const step = n < 2 ? 0 : Math.max(cardW.value * 0.36, Math.min(cardW.value * 0.7, (room - cardW.value) / (n - 1)))
   const mid = (n - 1) / 2
-  const turn = n < 2 ? 0 : Math.min(3, 30 / n)
+  // A hand that scrolls lies flatter, so its end cards stay within reach.
+  const turn = n < 2 ? 0 : step * (n - 1) + cardW.value > room ? 6 / mid : Math.min(3, 30 / n)
   return {
     width: step * (n - 1) + cardW.value,
-    height: cardW.value * 1.52 + 16 + mid ** 2 * (cardW.value * 0.0035),
-    cards: props.hand.map((c, i) => ({ c, left: i * step, rot: (i - mid) * turn, drop: (i - mid) ** 2 * (cardW.value * 0.0035) })),
+    height: cardW.value * 1.65 + 16,
+    cards: props.hand.map((c, i) => ({ c, left: i * step, rot: (i - mid) * turn, drop: ((i - mid) ** 2 / Math.max(36, mid * mid)) * cardW.value * 0.126 })),
   }
 })
 
@@ -132,7 +137,7 @@ function spots(): Map<string, Spot> {
   return out
 }
 function seatPoint(id: string) {
-  const r = root.value?.querySelector(`[data-seat="${CSS.escape(id)}"] .ct-disc`)?.getBoundingClientRect()
+  const r = root.value?.querySelector(`[data-seat="${CSS.escape(id)}"] .ct-disc, [data-spot="${CSS.escape(id)}"]`)?.getBoundingClientRect()
   return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: 24 } : null
 }
 
@@ -161,7 +166,7 @@ function fly(face: HTMLElement, from: Point, to: Point, delay: number, done?: ()
 /** Moves every card that changed place from where it was to where it is now. */
 function animate(before: Map<string, Spot>, old: TableView<any> | null) {
   const after = spots()
-  const centre = stage.value?.getBoundingClientRect()
+  const centre = (root.value?.querySelector('[data-spot="stock"]') ?? stage.value)?.getBoundingClientRect()
   const deck = centre && { x: centre.left + centre.width / 2, y: centre.top + centre.height / 2, w: cardW.value * 0.6 }
   let dealt = 0
   for (const [id, to] of after) {
@@ -196,7 +201,7 @@ watch(() => props.view, (v, old) => {
   const before = spots()
   void nextTick(() => animate(before, old))
 }, { flush: 'pre' })
-onMounted(() => { if (props.view.status === 'playing' && props.view.hand.length === 13) dealing() })
+onMounted(() => { if (props.view.status === 'playing' && props.fresh) dealing() })
 
 // --- Result ---
 const result = computed(() => (props.view.status === 'result' ? props.view.result : null))
@@ -214,6 +219,7 @@ const headline = computed(() => {
   const r = result.value
   if (!r) return ''
   if (r.match) return r.match.includes(props.view.you) ? 'You won the match' : `${nameOf(r.match[0])} won the match`
+  if (meta.value.headline) return meta.value.headline(r, props.view.you, nameOf)
   if (r.winners.includes(props.view.you)) return r.winners.length > 1 ? 'You tied for the win' : 'You won'
   return r.winners.length > 1 ? 'A tie' : `${nameOf(r.winners[0])} won`
 })
@@ -223,7 +229,7 @@ const ranked = computed(() => {
   const dir = meta.value.lowWins ? 1 : -1
   return props.view.seats.filter(s => s.id in r.points)
     .map(s => ({ ...s, got: r.points[s.id]!, won: (r.match ?? r.winners).includes(s.id) }))
-    .sort((a, b) => dir * (props.view.length === 'match' ? a.score - b.score : a.got - b.got))
+    .sort((a, b) => (r.rank ? r.rank[a.id]! - r.rank[b.id]! : dir * (props.view.length === 'match' ? a.score - b.score : a.got - b.got)))
 })
 const canDeal = computed(() => (isSolo.value && daily.value !== 'scored') || (props.view.kind === 'private' && props.view.host === props.view.you))
 
@@ -263,7 +269,7 @@ const theme = computed(() => ({
 
     <main ref="stage" class="ct-stage">
       <div class="ct-table" :style="{ width: `${oval.rx * 2}px`, height: `${oval.ry * 2}px` }"><div class="ct-felt" /></div>
-      <div class="ct-center"><slot name="center" :angle-of="angleOf" /></div>
+      <div class="ct-center"><slot name="center" :angle-of="angleOf" :oval="oval" /></div>
       <ul class="ct-seats" aria-label="Players">
         <li v-for="(s, i) in around" :key="s.id" :data-seat="s.id" class="ct-seat" :class="{ on: waiting(s.id), away: !s.connected }" :style="place(s.id)">
           <span class="ct-disc" :style="{ '--tint': TINTS[i % TINTS.length], '--left': s.id === view.you && turnEndsAt !== null ? clockShare : 1 }">
@@ -285,7 +291,7 @@ const theme = computed(() => ({
         <span v-if="active && secondsLeft !== null" class="ct-secs" :class="{ hurry: secondsLeft <= 10 }">{{ secondsLeft }}s</span>
         <button v-if="action" v-focus-ring class="ct-act" :disabled="action.disabled" @click="action.run()">{{ action.label }}</button>
       </div>
-      <div class="ct-hand" :style="{ width: `${fan.width}px`, height: `${fan.height}px` }">
+      <div class="ct-scroll"><div class="ct-hand" :style="{ width: `${fan.width}px`, height: `${fan.height}px` }">
         <button
           v-for="(f, i) in fan.cards" :key="f.c" v-focus-ring class="ct-card"
           :class="{ can: playable.includes(f.c), cannot: active && !playable.includes(f.c), picked: picked.includes(f.c), marked: marked.includes(f.c), no: refused === f.c }"
@@ -293,7 +299,7 @@ const theme = computed(() => ({
           :aria-label="cardName(f.c)" :aria-disabled="!playable.includes(f.c)" :aria-pressed="picked.includes(f.c) || undefined"
           :data-card="f.c" @click="tap(f.c)"
         ><span :data-fly="f.c" data-zone="hand" class="ct-fill"><PlayingCard :card="f.c" plain /></span></button>
-      </div>
+      </div></div>
     </section>
 
     <div ref="air" class="ct-air" aria-hidden="true" />
@@ -304,12 +310,12 @@ const theme = computed(() => ({
         <h2>{{ headline }}</h2>
         <p v-if="result.note" class="ct-flash">{{ result.note }}</p>
         <ol>
-          <li class="head"><span class="r-name">Player</span><span>This deal</span><span v-if="view.length === 'match'">Total</span></li>
+          <li class="head"><span class="r-name">Player</span><span>{{ meta.gotLabel }}</span><span v-if="view.length === 'match'">{{ meta.totalLabel }}</span></li>
           <li v-for="s in ranked" :key="s.id" :class="{ won: s.won }">
-            <span class="r-name">{{ s.id === view.you ? 'You' : s.name }}</span><span>{{ s.got }}</span><span v-if="view.length === 'match'">{{ s.score }}</span>
+            <span class="r-name">{{ s.id === view.you ? 'You' : s.name }}</span><span>{{ meta.cell(s.got, result.rank?.[s.id]) }}</span><span v-if="view.length === 'match'">{{ s.score }}</span>
           </li>
         </ol>
-        <p v-if="meta.lowWins" class="ct-sub">Fewest points wins.</p>
+        <p class="ct-sub">{{ meta.footnote }}</p>
         <template v-if="daily === 'scored'">
           <p v-if="dailyBoard?.rank" class="ct-sub">You are number {{ dailyBoard.rank }} of {{ dailyBoard.played }} today.</p>
           <Button variant="primary" size="md" block @click="emit('leave')">See today's board</Button>
@@ -377,6 +383,7 @@ const theme = computed(() => ({
 .ct-name, .ct-note { max-width: 100%; padding: 0 7px; border-radius: var(--radius-pill); background: rgba(12, 10, 18, 0.82); font-size: var(--text-xs); white-space: nowrap; }
 .ct-name { display: flex; margin-top: 5px; font-weight: 700; }
 .ct-name span { overflow: hidden; text-overflow: ellipsis; }
+.ct-note:empty { display: none; }
 .ct-note { margin-top: 2px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 
 .ct-me { flex: none; padding: 0 var(--spacing-3) calc(var(--spacing-3) + env(safe-area-inset-bottom)); }
@@ -386,6 +393,7 @@ const theme = computed(() => ({
 .ct-secs.hurry { color: #ff8a8a; font-weight: 700; }
 .ct-act { flex: none; min-height: 44px; padding: 0 var(--spacing-4); border: none; border-radius: var(--radius-pill); background: var(--accent); color: #14060b; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent); }
 .ct-act:disabled { opacity: 0.35; box-shadow: none; cursor: default; }
+.ct-scroll { overflow: auto hidden; scrollbar-width: none; margin: 0 calc(var(--spacing-3) * -1); padding: 0 var(--spacing-4); }
 .ct-hand { position: relative; flex: none; margin: 0 auto; }
 .ct-card { position: absolute; top: 16px; padding: 0; border: none; border-radius: var(--radius-md); background: none; cursor: pointer; transform-origin: 50% 120%; transform: translateY(var(--drop)) rotate(var(--rot)); transition: transform var(--duration-snap) var(--ease-snap), left var(--duration-soft) var(--ease-strut), filter var(--duration-snap) var(--ease-snap); }
 .ct-fill { display: block; }

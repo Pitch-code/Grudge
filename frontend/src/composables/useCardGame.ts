@@ -69,12 +69,13 @@ function create(game: string) {
         }, Math.max(0, due - Date.now()))
     }
 
-    function playSolo(length: T.Length): void {
+    function playSolo(length: T.Length, fill?: number): void {
         leave()
         problem.value = ''
         const t = T.newTable('SOLO', 'private', SOLO_ID, length)
         T.join(def, t, SOLO_ID, 'You', Date.now(), rng)
         t.kind = 'solo'
+        t.fill = fill
         T.start(def, t, SOLO_ID, Date.now(), rng)
         solo = t
         soloRng = rng

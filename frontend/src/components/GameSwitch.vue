@@ -9,7 +9,8 @@ defineProps<{ current: string }>()
 const GAMES: { id: string; name: string; route: Route; isNew?: boolean }[] = [
   { id: 'mercy', name: 'Mercy', route: { name: 'home' } },
   { id: 'eights', name: 'Crazy Eights', route: { name: 'eights' } },
-  { id: 'hearts', name: 'Hearts', route: { name: 'cards', game: 'hearts' }, isNew: true },
+  { id: 'hearts', name: 'Hearts', route: { name: 'cards', game: 'hearts' } },
+  { id: 'durak', name: 'Durak', route: { name: 'cards', game: 'durak' }, isNew: true },
 ]
 </script>
 

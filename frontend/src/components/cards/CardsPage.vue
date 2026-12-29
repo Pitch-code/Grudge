@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** A classic card game's home, lobby and table, laid out like the Mercy lobby. */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { ArrowRight, Bot, Check, ChevronRight, Copy, Flame, Hash, Share2, ShieldCheck, WifiOff } from 'lucide-vue-next'
+import { ArrowRight, Bot, Check, ChevronRight, Copy, Flame, Hash, Minus, Plus, Share2, ShieldCheck, WifiOff } from 'lucide-vue-next'
 import Avatar from '../Avatar.vue'
 import Button from '../ui/Button.vue'
 import Modal from '../ui/Modal.vue'
@@ -20,14 +20,18 @@ import type { Length } from '../../../../shared/cards/table'
 // App.vue keys this page by game, so the game never changes under it.
 const props = defineProps<{ game: string }>()
 const meta = META[props.game]!
-const { def, view, nextAt, busy, reconnecting, problem, playSolo, goOnline, leave, deal, setLength, atCode, isSolo, goHome, daily, today, todaySave, dailyBoard, dailyStreak, playDaily, loadDaily } = useCardGame(props.game)
+const { def, view, nextAt, busy, reconnecting, problem, playSolo, goOnline, leave, deal, setBot, setLength, atCode, isSolo, goHome, daily, today, todaySave, dailyBoard, dailyStreak, playDaily, loadDaily } = useCardGame(props.game)
 const auth = useAuthStore()
 
 const SETUP = `${props.game}Setup`
 const saved = (() => { try { return JSON.parse(localStorage.getItem(SETUP) ?? '{}') as Record<string, unknown> } catch { return {} } })()
 const length = ref<Length>(saved.length === 'match' ? 'match' : 'round')
-watch(length, () => {
-  try { localStorage.setItem(SETUP, JSON.stringify({ length: length.value })) } catch { /* Storage blocked. */ }
+/** Some games seat a range of players; the rest always fill the table. */
+const flexible = def.seats.max > def.seats.min
+const usual = def.seats.fill ?? def.seats.min
+const opponents = ref(typeof saved.opponents === 'number' && saved.opponents >= def.seats.min - 1 && saved.opponents < def.seats.max ? saved.opponents : usual - 1)
+watch([length, opponents], () => {
+  try { localStorage.setItem(SETUP, JSON.stringify({ length: length.value, opponents: opponents.value })) } catch { /* Storage blocked. */ }
 })
 const LENGTHS: { id: Length; name: string }[] = [{ id: 'round', name: 'One deal' }, { id: 'match', name: meta.matchLabel }]
 
@@ -106,13 +110,12 @@ const showJoin = ref(false)
 const showBots = ref(false)
 function startBots() {
   showBots.value = false
-  playSolo(length.value)
+  playSolo(length.value, opponents.value + 1)
 }
 const dateLabel = computed(() => new Date(`${today.value}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase())
 const score = computed(() => todaySave.value?.score ?? null)
 const started = computed(() => !!todaySave.value?.moves.length && !score.value)
 const myName = computed(() => (score.value ? auth.username : null))
-const pointWord = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`
 </script>
 
 <template>
@@ -142,7 +145,7 @@ const pointWord = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`
           <Bot v-if="s.bot" :size="16" :stroke-width="2" aria-hidden="true" /><WifiOff v-else-if="!s.connected" :size="16" :stroke-width="2" aria-label="Away" />
           <span>{{ s.name }}</span><small v-if="s.id === lobby.you">You</small><small v-else-if="s.id === lobby.host && lobby.kind === 'private'">Host</small>
         </li>
-        <li v-for="i in Math.max(0, def.seats.max - lobby.seats.length)" :key="`open-${i}`" class="open">Open seat</li>
+        <li v-for="i in Math.max(0, (lobby.kind === 'public' ? usual : def.seats.max) - lobby.seats.length)" :key="`open-${i}`" class="open">Open seat</li>
       </ul>
 
       <template v-if="lobby.kind === 'private'">
@@ -150,8 +153,16 @@ const pointWord = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`
           <div class="ep-pills" role="group" aria-label="Length">
             <button v-for="l in LENGTHS" :key="l.id" v-focus-ring :aria-pressed="lobby.length === l.id" @click="setLength(l.id)">{{ l.name }}</button>
           </div>
+          <div v-if="flexible" class="ep-line">
+            <span>Bots</span>
+            <span class="ep-step">
+              <button v-focus-ring aria-label="Remove a bot" :disabled="!lobby.seats.some(s => s.bot)" @click="setBot(false)"><Minus :size="16" :stroke-width="2" /></button>
+              <b>{{ lobby.seats.filter(s => s.bot).length }}</b>
+              <button v-focus-ring aria-label="Add a bot" :disabled="lobby.seats.length >= def.seats.max" @click="setBot(true)"><Plus :size="16" :stroke-width="2" /></button>
+            </span>
+          </div>
           <Button variant="primary" size="lg" block @click="deal">Deal</Button>
-          <p class="ep-quiet">Empty seats get a bot when you deal.</p>
+          <p class="ep-quiet">{{ flexible ? `Deals to whoever is here. On your own, ${usual - 1} bots join you.` : 'Empty seats get a bot when you deal.' }}</p>
         </template>
         <p v-else class="ep-quiet">{{ lobby.length === 'match' ? meta.matchLabel : 'One deal' }}. The host deals when everyone is here.</p>
       </template>
@@ -170,7 +181,7 @@ const pointWord = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`
           <div class="daily-head"><h2>TODAY'S DEAL</h2><span>{{ dateLabel }}</span></div>
           <p v-if="dailyStreak" class="streak" :class="{ risk: !score }"><Flame :size="14" :stroke-width="2" aria-hidden="true" /><b>{{ dailyStreak }}-day streak</b><small v-if="!score">Play today to keep it</small></p>
           <template v-if="score">
-            <p class="ep-text strong">{{ score.won ? `You won with ${pointWord(score.points)}.` : `You took ${pointWord(score.points)}.` }}</p>
+            <p class="ep-text strong">{{ meta.scoreLine(score) }}</p>
             <p class="ep-text">A new deal comes tomorrow. Replays are for practice.</p>
             <Button variant="ghost" size="md" block class="push" :disabled="busy" @click="playDaily(true)">Replay the deal</Button>
           </template>
@@ -202,7 +213,7 @@ const pointWord = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`
           </button>
           <button v-focus-ring class="card mode" @click="showBots = true">
             <Bot :size="16" :stroke-width="2" aria-hidden="true" />
-            <span><b>Play vs bots</b><small>{{ def.seats.min - 1 }} opponents, {{ length === 'match' ? meta.matchLabel.toLowerCase() : 'one deal' }}</small></span>
+            <span><b>Play vs bots</b><small>{{ opponents }} {{ opponents === 1 ? 'opponent' : 'opponents' }}, {{ length === 'match' ? meta.matchLabel.toLowerCase() : 'one deal' }}</small></span>
             <ChevronRight :size="16" :stroke-width="2" aria-hidden="true" />
           </button>
         </div>
@@ -222,7 +233,7 @@ const pointWord = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`
           <ol v-if="dailyBoard?.top.length">
             <li v-for="(row, i) in dailyBoard.top" :key="i" :class="{ mine: row.name === myName }">
               <span class="rank">{{ i + 1 }}</span><Avatar :name="row.name" :size="24" /><span class="who">{{ row.name }}</span>
-              <span class="metric" :class="{ won: row.won }">{{ pointWord(row.points) }}</span>
+              <span class="metric" :class="{ won: row.won }">{{ meta.scoreWord(row) }}</span>
             </li>
           </ol>
           <p v-else class="ep-note">No scores yet today. Be the first on the board.</p>
@@ -245,6 +256,14 @@ const pointWord = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`
     <Modal :open="showBots" close-on-backdrop aria-label="Play vs bots" @close="showBots = false">
       <div class="ep-sheet">
         <h2>Play vs bots</h2>
+        <div v-if="flexible" class="ep-line">
+          <span>Opponents</span>
+          <span class="ep-step">
+            <button v-focus-ring aria-label="Fewer bots" :disabled="opponents <= def.seats.min - 1" @click="opponents--"><Minus :size="16" :stroke-width="2" /></button>
+            <b>{{ opponents }}</b>
+            <button v-focus-ring aria-label="More bots" :disabled="opponents >= def.seats.max - 1" @click="opponents++"><Plus :size="16" :stroke-width="2" /></button>
+          </span>
+        </div>
         <div class="ep-pills" role="group" aria-label="Length">
           <button v-for="l in LENGTHS" :key="l.id" v-focus-ring :aria-pressed="length === l.id" @click="length = l.id">{{ l.name }}</button>
         </div>

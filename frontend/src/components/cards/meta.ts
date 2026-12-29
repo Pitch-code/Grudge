@@ -2,6 +2,10 @@
 import type { Component } from 'vue'
 import HeartsRules from './HeartsRules.vue'
 import HeartsTable from './HeartsTable.vue'
+import DurakRules from './DurakRules.vue'
+import DurakTable from './DurakTable.vue'
+import type { Result } from '../../../../shared/cards/table'
+import type { DailyScore } from '../../../../shared/cards/daily'
 
 export interface GameMeta {
     name: string
@@ -11,6 +15,15 @@ export interface GameMeta {
     matchNote: string
     /** The lowest score is the best one. */
     lowWins: boolean
+    /** Result screen: column titles, a cell, the line under it and, if the usual "You won" will not do, the headline. */
+    gotLabel: string
+    totalLabel: string
+    footnote: string
+    cell: (got: number, rank?: number) => string
+    headline?: (r: Result, you: string, nameOf: (id: string) => string) => string
+    /** A daily score on the board, and as a sentence. */
+    scoreWord: (s: DailyScore) => string
+    scoreLine: (s: DailyScore) => string
     /** The felt, its rim light and the page's highlight. */
     theme: { accent: string; felt1: string; felt2: string; felt3: string }
     /** Cards shown face up in the public table picture. */
@@ -18,6 +31,9 @@ export interface GameMeta {
     table: Component
     rules: Component
 }
+
+const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`
+const nth = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n < 4 ? n : 0]}`
 
 export const META: Record<string, GameMeta> = {
     hearts: {
@@ -27,9 +43,39 @@ export const META: Record<string, GameMeta> = {
         matchLabel: 'Match to 100',
         matchNote: 'Deals go on until someone reaches 100. The lowest score wins.',
         lowWins: true,
+        gotLabel: 'This deal',
+        totalLabel: 'Total',
+        footnote: 'Fewest points wins.',
+        cell: got => String(got),
+        scoreWord: s => points(s.points),
+        scoreLine: s => (s.won ? `You won with ${points(s.points)}.` : `You took ${points(s.points)}.`),
         theme: { accent: '#ff4d7d', felt1: '#7c2142', felt2: '#46102a', felt3: '#21081a' },
         art: ['S-Q-0', 'H-A-0', 'H-K-0', 'C-2-0'],
         table: HeartsTable,
         rules: HeartsRules,
+    },
+    durak: {
+        name: 'Durak',
+        lead: 'Attack, defend, and do not be the last one holding cards.',
+        seatsNote: 'A private table for two to six, with a code to share. Play alone and three bots join you.',
+        matchLabel: '3 strikes',
+        matchNote: 'Deals go on until someone has been the durak three times.',
+        lowWins: true,
+        gotLabel: 'Finish',
+        totalLabel: 'Strikes',
+        footnote: 'Last one holding cards is the durak.',
+        // The durak is always last, so the place says it all.
+        cell: (got, rank) => (got ? 'Durak' : `${nth(rank ?? 1)} out`),
+        headline: (r, you, nameOf) => {
+            const fool = Object.keys(r.points).find(id => r.points[id])
+            if (!fool) return 'Nobody is the durak'
+            return fool === you ? 'You are the durak' : `${nameOf(fool)} is the durak`
+        },
+        scoreWord: s => (s.won ? `${nth(s.points)} out` : 'Durak'),
+        scoreLine: s => (s.won ? `You got out ${nth(s.points)}.` : 'You were the durak.'),
+        theme: { accent: '#5cc8ff', felt1: '#1d4278', felt2: '#10254a', felt3: '#08122a' },
+        art: ['H-A-0', 'S-K-0', 'D-Q-0', 'C-6-0'],
+        table: DurakTable,
+        rules: DurakRules,
     },
 }

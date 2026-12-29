@@ -11,14 +11,19 @@ export interface Outcome {
     winners: number[]
     /** A short line for the result screen. */
     note?: string
+    /** The seat that lost, for games that start the next deal against them. */
+    loser?: number
+    /** Finishing place per seat, 1 first, for games ranked by who gets out. */
+    rank?: number[]
 }
 
 export interface GameDef<S = unknown, M = unknown, V = unknown> {
     id: string
     name: string
-    /** Bots fill up to `min` at the deal. */
-    seats: { min: number; max: number }
-    deal(players: number, roundNo: number, rng: Rng): S
+    /** A table needs `min`; bots make it up to `fill` (or `min`) unless a host chose otherwise. */
+    seats: { min: number; max: number; fill?: number }
+    /** `loser` is the seat that lost the last deal, or -1. */
+    deal(players: number, roundNo: number, rng: Rng, loser: number): S
     /** Seats that may act now. */
     actors(s: S): number[]
     /** Changes the round and returns true, or leaves it alone and returns false. */

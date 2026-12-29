@@ -90,7 +90,7 @@ function exitTo(card: CardId, before: TableView<HeartsView>): string | null {
 <template>
   <CardTable
     game="hearts" :view="view" :hand="hand" :playable="playable" :active="active" :picked="picked" :marked="g.received"
-    :prompt="prompt" :action="action" :notes="notes" :exit-to="exitTo" @card="tap" @leave="emit('leave')"
+    :prompt="prompt" :action="action" :notes="notes" :exit-to="exitTo" :fresh="view.hand.length === 13" @card="tap" @leave="emit('leave')"
   >
     <template #center="{ angleOf }">
       <div class="ht">

@@ -23,6 +23,7 @@ export interface Result {
     winners: string[]
     points: Record<string, number>
     note?: string
+    rank?: Record<string, number>
     /** Set when this round also decided the match. */
     match: string[] | null
 }
@@ -46,6 +47,10 @@ export interface Table {
     botAt: number | null
     resumeAt: number | null
     nextAt: number | null
+    /** Who lost the last deal. */
+    loser?: string | null
+    /** How many seats a bot game was asked for. */
+    fill?: number
 }
 
 export function newTable(code: string, kind: Kind, host: string, length: Length = 'round'): Table {
@@ -87,7 +92,10 @@ function arm(def: GameDef<any, any, any>, t: Table, now: number, rng: Rng): void
     const pause = def.pause(t.round)
     if (pause !== null) { t.turnAt = null; t.turnFor = ''; t.resumeAt = now + pause; return }
     const actors = def.actors(t.round).map(i => ({ i, s: seatOf(t, i) }))
-    if (actors.some(a => a.s.bot)) t.botAt = now + thinkMs(rng)
+    // Once your cards are gone in a bot game, the rest plays out briskly.
+    const you = t.kind === 'solo' ? t.order.findIndex(id => !t.seats.find(s => s.id === id)!.bot) : -1
+    const watching = you >= 0 && !def.hand(t.round, you).length
+    if (actors.some(a => a.s.bot)) t.botAt = now + Math.round(thinkMs(rng) * (watching ? 0.35 : 1))
     const people = actors.filter(a => !a.s.bot)
     if (!people.length || t.kind === 'solo') { t.turnAt = null; t.turnFor = ''; return }
     const turnFor = people.map(a => `${a.s.id}:${a.s.connected}:${def.key(t.round, a.i)}`).join('|')
@@ -114,11 +122,13 @@ function reseat(t: Table, from: string, to: Seat): void {
     to.score = old.score
     t.seats = t.seats.map(s => (s.id === from ? to : s))
     t.order = t.order.map(id => (id === from ? to.id : id))
+    if (t.loser === from) t.loser = to.id
     const r = t.result
     if (!r) return
     const swap = (id: string) => (id === from ? to.id : id)
     r.winners = r.winners.map(swap)
     if (r.match) r.match = r.match.map(swap)
+    if (r.rank && from in r.rank) { r.rank[to.id] = r.rank[from]!; delete r.rank[from] }
     if (from in r.points) { r.points[to.id] = r.points[from]!; delete r.points[from] }
 }
 
@@ -202,13 +212,15 @@ function dealRound(def: GameDef<any, any, any>, t: Table, now: number, rng: Rng)
     const seats = t.seats.filter(s => s.bot || s.connected)
     if (!seats.length) return false
     t.seats = seats
-    while (t.seats.length < def.seats.min) t.seats.push(newBot(t, rng))
+    // A host who has company deals with whoever is there; alone, or at a public table, bots make up the number.
+    const want = t.kind === 'private' && t.seats.length >= def.seats.min ? def.seats.min : Math.min(def.seats.max, t.fill ?? def.seats.fill ?? def.seats.min)
+    while (t.seats.length < want) t.seats.push(newBot(t, rng))
     if (t.result?.match || t.length === 'round') for (const s of t.seats) s.score = 0
     if (t.result?.match) t.rounds = 0
     for (const s of t.seats) s.timeouts = 0
     if (!t.seats.some(s => s.id === t.host)) t.host = humansHere(t)[0]?.id ?? t.host
     t.order = t.seats.map(s => s.id)
-    t.round = def.deal(t.order.length, t.rounds, rng)
+    t.round = def.deal(t.order.length, t.rounds, rng, t.loser ? t.order.indexOf(t.loser) : -1)
     t.rounds++
     t.result = null
     t.status = 'playing'
@@ -236,7 +248,9 @@ function commit(def: GameDef<any, any, any>, t: Table, now: number, rng: Rng): v
         points: Object.fromEntries(t.order.map((id, i) => [id, out.points[i]!])),
         note: out.note,
         match: match && match.map(i => t.order[i]!),
+        rank: out.rank && Object.fromEntries(t.order.map((id, i) => [id, out.rank![i]!])),
     }
+    t.loser = out.loser === undefined ? null : t.order[out.loser]!
     t.status = 'result'
     t.turnAt = null
     t.turnFor = ''
