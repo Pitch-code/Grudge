@@ -8,7 +8,10 @@ import ShedRules from './ShedRules.vue'
 import ShedTable from './ShedTable.vue'
 import GinRules from './GinRules.vue'
 import GinTable from './GinTable.vue'
+import RummyRules from './RummyRules.vue'
+import RummyTable from './RummyTable.vue'
 import { DAILY_MID } from '../../../../shared/gin/engine'
+import { DAILY_MID as RUMMY_MID } from '../../../../shared/rummy/engine'
 import type { Result } from '../../../../shared/cards/table'
 import type { DailyScore } from '../../../../shared/cards/daily'
 
@@ -127,5 +130,24 @@ export const META: Record<string, GameMeta> = {
         art: ['H-7-0', 'H-8-0', 'H-9-0', 'S-K-0'],
         table: GinTable,
         rules: GinRules,
+    },
+    rummy: {
+        name: '500 Rummy',
+        lead: 'Put down sets and runs, raid the discards and race to 500.',
+        seatsNote: 'A private table for two to four, with a code to share. Play alone and two computer players join you.',
+        matchLabel: 'Match to 500',
+        matchNote: 'Deals go on until someone reaches 500 points.',
+        lowWins: false,
+        gotLabel: 'This deal',
+        totalLabel: 'Total',
+        footnote: 'Cards put down, minus cards left in hand.',
+        cell: got => (got > 0 ? `+${got}` : String(got)),
+        // A daily score is kept low-is-better below RUMMY_MID.
+        scoreWord: s => points(RUMMY_MID - s.points),
+        scoreLine: s => (s.won ? `You won with ${points(RUMMY_MID - s.points)}.` : `You scored ${points(RUMMY_MID - s.points)}.`),
+        theme: { accent: '#5aa9ff', felt1: '#1b4a80', felt2: '#0f2d52', felt3: '#07162b' },
+        art: ['S-A-0', 'H-K-0', 'D-Q-0', 'C-J-0'],
+        table: RummyTable,
+        rules: RummyRules,
     },
 }

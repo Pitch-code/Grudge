@@ -12,7 +12,8 @@ const GAMES: { id: string; name: string; route: Route; isNew?: boolean }[] = [
   { id: 'hearts', name: 'Hearts', route: { name: 'cards', game: 'hearts' } },
   { id: 'durak', name: 'Durak', route: { name: 'cards', game: 'durak' } },
   { id: 'shed', name: 'Shed', route: { name: 'cards', game: 'shed' } },
-  { id: 'gin', name: 'Gin', route: { name: 'cards', game: 'gin' }, isNew: true },
+  { id: 'gin', name: 'Gin', route: { name: 'cards', game: 'gin' } },
+  { id: 'rummy', name: '500 Rummy', route: { name: 'cards', game: 'rummy' }, isNew: true },
 ]
 </script>
 
