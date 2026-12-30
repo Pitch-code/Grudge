@@ -5,19 +5,6 @@
 
     <!-- Top Bar: Opponents Surveillance + audio/settings -->
     <SurveillanceBar>
-      <OpponentChip
-        v-for="player in opponents"
-        :key="player.id"
-        :ref="(el) => { if (el) opponentRefs[player.id] = (el as any).$el }"
-        :uid="player.id"
-        :name="player.name"
-        :badge="seatBadge(player.id)"
-        :card-count="player.hand.length"
-        :is-active="player.id === store.currentPlayer?.id"
-        :is-selectable="store.turnState === 'CHOOSING_PLAYER_TO_SWAP' && isMyTurn"
-        :is-eliminated="player.isEliminated"
-        @click="onOpponentClick(player.id)"
-      />
       <template #controls>
         <button
           class="hud-exit"
@@ -37,6 +24,7 @@
           <span class="hud-audio-dot"></span>
         </button>
         <RulesButton />
+        <MusicButton />
         <SettingsButton />
       </template>
     </SurveillanceBar>
@@ -55,24 +43,58 @@
     />
 
     <!-- Main Game Table "The Pit" -->
-    <BattlePit
-      ref="battlePitRef"
-      :show-draw-hint="isMyTurn && store.turnState === 'WAITING_FOR_ACTION'"
-      :is-muted="soundEffects.isMuted.value"
-      :current-color="store.isDealing ? undefined : store.currentColor"
+    <MercyTable
+      :opponents="tableOpponents"
+      :you="myPlayerId"
+      :current-id="store.isDealing ? null : store.currentPlayer?.id"
+      :next-id="nextPlayerId"
       :direction="store.direction"
-      :draw-stack="store.drawStack"
-      :my-card-count="myPlayer?.hand.length"
-      @draw="drawCard"
+      :current-name="store.currentPlayer?.name"
     >
-      <template #draw-pile>
-        <CardPile :cards="store.deck" />
-      </template>
+      <BattlePit
+        ref="battlePitRef"
+        :show-draw-hint="isMyTurn && store.turnState === 'WAITING_FOR_ACTION'"
+        :is-muted="soundEffects.isMuted.value"
+        :current-color="store.isDealing ? undefined : store.currentColor"
+        :direction="store.direction"
+        :draw-stack="store.drawStack"
+        :my-card-count="myPlayer?.hand.length"
+        @draw="drawCard"
+      >
+        <template #draw-pile>
+          <CardPile :cards="store.deck" />
+        </template>
       
-      <template #discard-pile>
-        <CardPile :cards="store.discardPile" :is-discard="true" :large="true" />
+        <template #discard-pile>
+          <CardPile :cards="store.discardPile" :is-discard="true" :large="true" />
+        </template>
+      </BattlePit>
+      <template #seat="{ id }">
+        <OpponentChip
+          v-if="id !== myPlayerId"
+          :ref="(el) => { if (el) opponentRefs[id] = (el as any).$el }"
+          portrait
+          :uid="id"
+          :name="seatPlayer(id)?.name ?? ''"
+          :badge="seatBadge(id)"
+          :card-count="seatPlayer(id)?.hand.length ?? 0"
+          :is-active="id === store.currentPlayer?.id"
+          :is-selectable="store.turnState === 'CHOOSING_PLAYER_TO_SWAP' && isMyTurn"
+          :is-eliminated="seatPlayer(id)?.isEliminated"
+          @click="onOpponentClick(id)"
+        />
+        <OpponentChip
+          v-else
+          portrait
+          :uid="id"
+          name="YOU"
+          :avatar-name="seatPlayer(id)?.name"
+          :card-count="seatPlayer(id)?.hand.length ?? 0"
+          :is-active="id === store.currentPlayer?.id"
+          :is-eliminated="seatPlayer(id)?.isEliminated"
+        />
       </template>
-    </BattlePit>
+    </MercyTable>
 
     <!-- Player Cards (rendered LAST so they're on top of everything) -->
     <div
@@ -196,6 +218,8 @@
 
 <script setup lang="ts">
 import { LogOut } from 'lucide-vue-next'
+import MercyTable from './MercyTable.vue'
+import MusicButton from '../MusicButton.vue'
 import { computed, ref, provide, watch, onMounted, onUnmounted, toRef } from 'vue'
 import { music } from '../../composables/useMusic'
 import { useStackEscalation } from '../../composables/useStackEscalation'
@@ -316,6 +340,24 @@ useWildFloodWiring(() => store.currentColor, () => store.topCard?.color)
 // Stack cam: light up while the draw stack is at cinematic size
 useStackCamWiring(() => store.drawStack, () => store.currentColor)
 const opponents = computed(() => store.players.filter(p => p.id !== myPlayerId))
+const seatPlayer = (id: string) => store.players.find(p => p.id === id)
+/** Opponents clockwise round the table, starting with the seat after yours. */
+const tableOpponents = computed(() => {
+  const at = store.players.findIndex(p => p.id === myPlayerId)
+  const order = [...store.players.slice(at + 1), ...store.players.slice(0, at)]
+  return order.map(p => ({ id: p.id, cards: p.hand.length, out: !!p.isEliminated }))
+})
+const nextPlayerId = computed(() => {
+  const list = store.players
+  const from = list.findIndex(p => p.id === store.currentPlayer?.id)
+  if (from < 0 || store.isDealing || store.gameState === 'GAME_OVER') return null
+  const step = store.direction === -1 ? -1 : 1
+  for (let i = 1; i < list.length; i++) {
+    const p = list[(((from + step * i) % list.length) + list.length) % list.length]!
+    if (!p.isEliminated) return p.id
+  }
+  return null
+})
 
 // Bots wear a cosmetic badge tied to their ladder rung, so a solo seat still
 // reads as "ranked". The human's real badge shows on their own HUD.
@@ -813,4 +855,7 @@ function onOpponentClick(playerId: string) {
     min-height: 44px;
   }
 }
+
+/* A light bar: only the controls live up there now. */
+:deep(.surveillance-bar .bar-content) { min-height: 44px; }
 </style>

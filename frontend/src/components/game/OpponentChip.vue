@@ -17,7 +17,11 @@
     @keydown.enter.prevent="(isSelectable || reportable) && $emit('click')"
     @keydown.space.prevent="(isSelectable || reportable) && $emit('click')"
   >
+    <span v-if="portrait" class="seat-portrait" :class="avatarState">
+      <LoungeFace :uid="uid ?? name" :name="avatarName ?? name" />
+    </span>
     <Avatar
+      v-else
       :uid="uid"
       :name="avatarName ?? name"
       :badge="badge"
@@ -68,6 +72,7 @@ import { Volume1, VolumeX, X } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { MAX_TURN_TIMEOUTS } from '@protocol'
 import Avatar from '../Avatar.vue'
+import LoungeFace from '../cards/LoungeFace.vue'
 import { rankInk, type Badge as BadgeType, type Progress } from '../../utils/badges'
 
 const props = defineProps<{
@@ -92,6 +97,8 @@ const props = defineProps<{
   reportable?: boolean
   voiceMuted?: boolean
   voiceMuteTitle?: string
+  /** On the Mercy table: a larger portrait in a gold ring. */
+  portrait?: boolean
   /** Multiplayer turn clock: turns in a row this seat ran out the clock. */
   timeouts?: number
   /** Out for running out the clock rather than by the mercy rule. */

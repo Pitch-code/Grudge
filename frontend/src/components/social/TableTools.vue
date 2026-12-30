@@ -6,6 +6,7 @@
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { LogOut, MessageCircle, Mic, MicOff, Send, Volume2, VolumeX, X } from 'lucide-vue-next'
 import SettingsButton from '../SettingsButton.vue'
+import MusicButton from '../MusicButton.vue'
 import { useVoiceStore } from '../../stores/voiceStore'
 import { useTableSocial } from '../../composables/useTableSocial'
 import { TABLE_CHAT_MAX } from '../../../../shared/tableChat'
@@ -76,6 +77,7 @@ watch([messages, open], toEnd, { immediate: true })
     <button v-focus-ring class="tt-btn" :class="{ live, busy }" :aria-label="micLabel" :title="micLabel" :disabled="busy" @click="mic">
       <component :is="live && voice.muted ? MicOff : Mic" :size="18" :stroke-width="2" aria-hidden="true" />
     </button>
+    <span class="tt-settings"><MusicButton /></span>
     <span class="tt-settings"><SettingsButton /></span>
     <button v-focus-ring class="tt-btn" aria-label="Leave the table" title="Leave game" @click="$emit('leave')">
       <LogOut :size="18" :stroke-width="2" aria-hidden="true" />
@@ -121,11 +123,12 @@ watch([messages, open], toEnd, { immediate: true })
 .tt-btn, .tt-settings :deep(button) { position: relative; display: grid; place-items: center; width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.05); color: var(--text-secondary); cursor: pointer; }
 .tt-btn:hover, .tt-settings :deep(button:hover) { color: var(--text-primary); }
 .tt-settings { display: inline-flex; }
-@media (max-width: 374px) {
+@media (max-width: 419px) {
   .tt { gap: 2px; }
-  .tt-btn, .tt-settings :deep(button) { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+  .tt-btn, .tt-settings :deep(button) { width: 34px; height: 34px; min-width: 34px; min-height: 34px; }
 }
 .tt-settings :deep(button) { border-color: rgba(255, 204, 0, 0.5); color: var(--color-hazard); }
+.tt-settings :deep(.music-btn.off) { border-color: rgba(255, 255, 255, 0.12); color: var(--text-muted); }
 .tt-btn.on { background: rgba(255, 255, 255, 0.16); color: var(--text-primary); }
 .tt-btn.live { border-color: var(--color-neon-green); color: var(--color-neon-green); }
 .tt-btn.busy { opacity: 0.5; }

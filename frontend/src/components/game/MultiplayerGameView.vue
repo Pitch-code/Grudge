@@ -3,77 +3,8 @@
     <!-- Shared Background Elements -->
     <GameBackground :direction="direction" />
 
-    <!-- Top bar. Wide screens keep every seat in seat order, you included, with
-         an arrow for the direction of play; a big table shows the two seats
-         either side of you plus +N. Narrower screens show only whoever's turn
-         it is plus +N, and your two neighbours sit beside your hand. -->
+    <!-- Top bar: the controls. Everyone's seat is on the table below. -->
     <SurveillanceBar>
-      <template v-if="wideHeader">
-        <template v-for="(id, i) in headerSeats.shown" :key="id">
-          <span
-            v-if="i > 0"
-            class="seat-arrow"
-            :class="{ flipped: direction === -1 }"
-            :style="{ transitionDelay: `${(i - 1) * 40}ms` }"
-            aria-hidden="true"
-          ><ChevronRight :size="14" :stroke-width="2" /></span>
-          <OpponentChip
-            :uid="id"
-            :name="id === meId ? 'YOU' : playerName(id)"
-            :avatar-name="playerName(id)"
-            :class="{ 'is-you': id === meId }"
-            :badge="mpBadges[id]?.badge"
-            :badge-points="mpBadges[id]?.points"
-            :badge-progress="mpBadges[id]?.progress"
-            :card-count="handCount(id)"
-            count-label="INTEL"
-            :is-active="currentGame?.current_player_id === id"
-            :is-eliminated="mpStore.eliminatedIds.has(id)"
-            :is-disconnected="isDisconnected(id)"
-            :timeouts="id === meId ? 0 : mpStore.timeoutsFor(id)"
-            :timed-out="mpStore.timedOutIds.has(id)"
-            :can-kick="id !== meId && mpStore.isHost && !mpStore.eliminatedIds.has(id)"
-            :in-voice="voiceStore.voiceUserIds.has(id)"
-            :is-speaking="voiceStore.speakingUserIds.has(id)"
-            :can-voice-mute="id !== meId && canVoiceMute(id)"
-            :voice-muted="voiceStore.localMutedUserIds.has(id)"
-            :voice-mute-title="voiceMuteTitle(id)"
-            :aim="seatAimFor(id)"
-            reportable
-            @click="openPlayer(id)"
-            @voice-mute="handleVoiceMute(id)"
-            @kick="requestKick(id, playerName(id))"
-          />
-        </template>
-        <button
-          v-if="headerSeats.hidden.length"
-          type="button"
-          class="seat-more"
-          data-seat="more"
-          :aria-expanded="tableOpen"
-          :aria-label="`Show all ${seatOrder.length} players in turn order`"
-          @click="toggleTable"
-        >
-          <Avatar
-            v-if="currentPlayerId && headerSeats.hidden.includes(currentPlayerId)"
-            :uid="currentPlayerId"
-            :name="playerName(currentPlayerId)"
-            :size="26"
-            state="turn"
-          />
-          +{{ headerSeats.hidden.length }}
-          <ChevronUp v-if="tableOpen" :size="14" :stroke-width="2" aria-hidden="true" />
-          <ChevronDown v-else :size="14" :stroke-width="2" aria-hidden="true" />
-        </button>
-      </template>
-      <TurnPill
-        v-else
-        :seat="pillSeat"
-        :others="Math.max(0, seatOrder.length - 1)"
-        :table-open="tableOpen"
-        @open="openPlayer"
-        @table="toggleTable"
-      />
       <template #controls>
         <TableChatButton v-if="!chatWide" />
         <button
@@ -85,6 +16,7 @@
           <LogOut :size="16" :stroke-width="2" aria-hidden="true" />
         </button>
         <VoiceMicCluster v-if="!mpStore.isViewer" :can-moderate="mpStore.isHost" />
+        <MusicButton />
         <SettingsButton />
       </template>
     </SurveillanceBar>
@@ -113,24 +45,65 @@
     />
 
     <!-- Main Game Table -->
-    <BattlePit
-      ref="battlePitRef"
-      :show-draw-hint="isMyTurn && turnState === 'WAITING_FOR_ACTION'"
-      :is-muted="soundEffects.isMuted.value"
-      :current-color="currentColor"
+    <!-- The docked chat sits on the right of wide screens; the table makes room for it. -->
+    <MercyTable
+      :class="{ 'beside-chat': chatWide && chatOpen }"
+      :opponents="tableOpponents"
+      :you="mySeatId"
+      :current-id="currentPlayerId"
+      :next-id="nextPlayerId"
       :direction="direction"
-      :draw-stack="drawStack"
-      :my-card-count="myHand.length"
-      @draw="handleDraw"
+      :current-name="currentPlayerName"
+      @more="toggleTable"
     >
-      <template #draw-pile>
-        <CardPile :cards="deckDisplay" />
-      </template>
+      <BattlePit
+        ref="battlePitRef"
+        :show-draw-hint="isMyTurn && turnState === 'WAITING_FOR_ACTION'"
+        :is-muted="soundEffects.isMuted.value"
+        :current-color="currentColor"
+        :direction="direction"
+        :draw-stack="drawStack"
+        :my-card-count="myHand.length"
+        @draw="handleDraw"
+      >
+        <template #draw-pile>
+          <CardPile :cards="deckDisplay" />
+        </template>
       
-      <template #discard-pile>
-        <CardPile :cards="discardPile" :is-discard="true" :large="true" />
+        <template #discard-pile>
+          <CardPile :cards="discardPile" :is-discard="true" :large="true" />
+        </template>
+      </BattlePit>
+      <template #seat="{ id }">
+        <OpponentChip
+          portrait
+          :uid="id"
+          :name="id === meId ? 'YOU' : playerName(id)"
+          :avatar-name="playerName(id)"
+          :class="{ 'is-you': id === meId }"
+          :badge="mpBadges[id]?.badge"
+          :badge-points="mpBadges[id]?.points"
+          :badge-progress="mpBadges[id]?.progress"
+          :card-count="handCount(id)"
+          :is-active="currentGame?.current_player_id === id"
+          :is-eliminated="mpStore.eliminatedIds.has(id)"
+          :is-disconnected="isDisconnected(id)"
+          :timeouts="id === meId ? 0 : mpStore.timeoutsFor(id)"
+          :timed-out="mpStore.timedOutIds.has(id)"
+          :can-kick="id !== meId && mpStore.isHost && !mpStore.eliminatedIds.has(id)"
+          :in-voice="voiceStore.voiceUserIds.has(id)"
+          :is-speaking="voiceStore.speakingUserIds.has(id)"
+          :can-voice-mute="id !== meId && canVoiceMute(id)"
+          :voice-muted="voiceStore.localMutedUserIds.has(id)"
+          :voice-mute-title="voiceMuteTitle(id)"
+          :aim="seatAimFor(id)"
+          reportable
+          @click="openPlayer(id)"
+          @voice-mute="handleVoiceMute(id)"
+          @kick="requestKick(id, playerName(id))"
+        />
       </template>
-    </BattlePit>
+    </MercyTable>
 
     <!-- My Hand -->
     <div
@@ -147,14 +120,6 @@
         :aim-of="aimOf"
         @play="handlePlayCard"
         @aim="aimedCard = $event"
-      />
-      <PhoneSeats
-        v-if="!wideHeader && neighbours"
-        :left="neighbours.left"
-        :right="neighbours.right"
-        :next-side="direction === -1 && neighbours.left ? 'left' : 'right'"
-        :aim="seatAim"
-        @open="openPlayer"
       />
     </div>
 
@@ -379,7 +344,9 @@
 </template>
 
 <script setup lang="ts">
-import { ChevronDown, ChevronRight, ChevronUp, LogOut } from 'lucide-vue-next'
+import { LogOut } from 'lucide-vue-next'
+import MercyTable from './MercyTable.vue'
+import MusicButton from '../MusicButton.vue'
 import { ref, computed, watch, provide, onMounted, onUnmounted } from 'vue'
 import { MAX_TURN_TIMEOUTS, TURN_WARNING_MS } from '@protocol'
 import { music } from '../../composables/useMusic'
@@ -418,13 +385,11 @@ import BadgeUpBanner from './BadgeUpBanner.vue'
 import QuickChat from '../QuickChat.vue'
 import TableChatButton from './TableChatButton.vue'
 import { useTableChat } from '../../composables/useTableChat'
-import Avatar from '../Avatar.vue'
-import PhoneSeats, { type Seat } from './PhoneSeats.vue'
-import TurnPill from './TurnPill.vue'
+import type { Seat } from './PhoneSeats.vue'
 import TurnOrderPanel from './TurnOrderPanel.vue'
 import PlayerSheet from './PlayerSheet.vue'
 import { useScreenSize } from '../../composables/useScreenSize'
-import { aimCopy, aimFor, seatWindow, turnRing } from '../../utils/turnAim'
+import { aimCopy, aimFor, turnRing } from '../../utils/turnAim'
 import { seatEl } from '../../utils/seatEl'
 import { useBadgeUp } from '../../composables/useBadgeUp'
 import type { Card, CardColor } from '../../types/card'
@@ -562,7 +527,7 @@ watch(
 const myHand = computed(() => (myPlayer.value?.hand as Card[]) || [])
 const myColorCounts = computed(() => countByColor(myHand.value))
 const isMyTurn = computed(() => mpStore.isMyTurn)
-const { wide: chatWide } = useTableChat()
+const { wide: chatWide, open: chatOpen } = useTableChat()
 const gameStatus = computed(() => mpStore.gameStatus)
 const opponentLeft = computed(() => mpStore.opponentLeft)
 const amEliminated = computed(() =>
@@ -587,7 +552,7 @@ const turnState = computed(() => currentGame.value?.turn_state || 'WAITING_FOR_A
 
 // ── Who sits where, and who is next ────────────────────────────────────────
 const { screenWidth } = useScreenSize()
-// A full row of seats plus the controls needs about this much width.
+// Room for the players list and the player sheet to open beside the table.
 const wideHeader = computed(() => screenWidth.value >= 1280)
 const meId = computed(() => myPlayer.value?.user_id ?? '')
 const seatPlayers = computed(() =>
@@ -597,10 +562,19 @@ const seatOrder = computed(() => seatPlayers.value.map(p => p.user_id))
 const currentPlayerId = computed(() => currentGame.value?.current_player_id ?? null)
 const playDirection = computed<1 | -1>(() => (direction.value === -1 ? -1 : 1))
 const ring = computed(() => turnRing(seatPlayers.value, meId.value, mpStore.eliminatedIds, playDirection.value))
-// Seat geometry ignores the direction: the left seat is always the one before
-// yours, so a Reverse moves the arrow, never the people.
-const geometry = computed(() => turnRing(seatPlayers.value, meId.value, mpStore.eliminatedIds, 1))
-
+/** Opponents clockwise round the table, starting with the seat after yours. */
+const tableOpponents = computed(() => {
+  const ids = seatOrder.value
+  const at = ids.indexOf(meId.value)
+  const order = at < 0 ? ids : [...ids.slice(at + 1), ...ids.slice(0, at)]
+  return order.map(id => ({ id, cards: handCount(id), out: mpStore.eliminatedIds.has(id) }))
+})
+const mySeatId = computed(() => (meId.value && !mpStore.isViewer ? meId.value : undefined))
+const nextPlayerId = computed(() => {
+  const from = currentPlayerId.value
+  if (!from || gameStatus.value !== 'playing') return null
+  return turnRing(seatPlayers.value, from, mpStore.eliminatedIds, playDirection.value).nextId ?? null
+})
 function playerName(id: string): string {
   return seatPlayers.value.find(p => p.user_id === id)?.name ?? ''
 }
@@ -622,17 +596,6 @@ function seatOf(id: string, realName = false): Seat {
     isSpeaking: voiceStore.speakingUserIds.has(id),
   }
 }
-
-const headerSeats = computed(() => seatWindow(seatOrder.value, meId.value, 5))
-const pillSeat = computed(() => {
-  const id = currentPlayerId.value ?? meId.value
-  return id ? seatOf(id) : null
-})
-const neighbours = computed(() => {
-  const { prevId, nextId } = geometry.value
-  if (!meId.value || mpStore.isViewer || amEliminated.value || !nextId) return null
-  return { left: prevId && prevId !== nextId ? seatOf(prevId) : null, right: seatOf(nextId) }
-})
 
 // The card you are about to play, and who it lands on.
 const aimedCard = ref<Card | null>(null)
@@ -1349,6 +1312,8 @@ async function handleUpgrade() {
 
 <style>
 @import '../../assets/game-shared.css';
+
+.mt.beside-chat { width: calc(100% - 340px - var(--spacing-4) * 2); }
 </style>
 
 <style scoped>
@@ -1544,56 +1509,6 @@ async function handleUpgrade() {
   .spectator-hud__dot { animation: none; }
 }
 
-/* ── Seats in the top bar (wide screens) ── */
-.wide-header :deep(.opponents-grid) {
-  gap: var(--spacing-2);
-  align-items: center;
-  flex-wrap: nowrap;
-}
-
-/* Your own seat: a step lighter so you find yourself in the row. */
-.opponent-card.is-you {
-  border-color: rgba(255, 255, 255, 0.28);
-}
-
-/* Direction of play. On a Reverse the arrows flip one after another along the row. */
-.seat-arrow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  flex-shrink: 0;
-  color: var(--text-muted);
-  transition: transform var(--duration-soft) var(--ease-strut);
-}
-
-.seat-arrow.flipped {
-  transform: rotate(180deg);
-}
-
-.seat-more {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-2);
-  flex-shrink: 0;
-  height: 44px;
-  margin-left: var(--spacing-2);
-  padding: 0 var(--spacing-3);
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: var(--radius-pill);
-  color: var(--text-primary);
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.seat-more[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .seat-arrow { transition: none; }
-}
+/* A light bar: only the controls live up there now. */
+:deep(.surveillance-bar .bar-content) { min-height: 44px; }
 </style>

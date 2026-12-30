@@ -566,6 +566,13 @@ const theme = computed(() => ({
 }
 .ct--lounge .ct-title { font-family: Georgia, 'Times New Roman', serif; font-size: var(--text-xl); color: #ffd873; text-shadow: 0 2px 0 #6d4210, 0 0 18px rgba(255, 190, 70, 0.45); }
 .ct--lounge .ct-title span { font-family: var(--font-body); color: #e8d3a0; text-shadow: none; }
+/* Six buttons and a name on the narrowest phones: everything a little smaller. */
+@media (max-width: 359px) {
+  .ct-icon, .ct :deep(.tt-btn), .ct :deep(.tt-settings button) { width: 30px; height: 30px; min-width: 30px; min-height: 30px; }
+  .ct :deep(.tt) { gap: 1px; }
+  .ct .ct-title { font-size: var(--text-xs); }
+  .ct .ct-title span { font-size: 10px; }
+}
 .ct--lounge .ct-icon { border-color: rgba(233, 189, 85, 0.6); background: #14101a; color: #ffe7a6; }
 .ct-board {
   position: absolute; inset: 34px 6px 34px; padding: 10px; border-radius: 44% / 22%;

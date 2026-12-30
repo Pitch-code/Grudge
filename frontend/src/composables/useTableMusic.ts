@@ -13,6 +13,5 @@ export function useTableMusic(over: () => boolean): void {
     window.removeEventListener('pointerdown', wake)
     music.stop()
   })
-  watch(() => music.isMuted.value, muted => { if (!muted) music.start() })
   watch(over, done => { if (done) music.duck(); else music.unduck() })
 }

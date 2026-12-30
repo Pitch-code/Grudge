@@ -1683,3 +1683,16 @@ body.fx-ko-desat .game-view {
 
 /* The flashing plate on the player whose turn it is. */
 .opponent-card .name.turn-flash { align-self: flex-start; padding: 1px 6px; border-radius: 4px; }
+
+/* Portrait in a gold ring, for seats round the Mercy table. */
+.seat-portrait { display: block; width: 54px; height: 54px; flex: none; padding: 3px; border-radius: 50%; background: linear-gradient(160deg, #ffe9a3, #b8862b 45%, #6d4a12 70%, #f3cf6f); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6); }
+.seat-portrait.turn { animation: seat-portrait-glow 1.2s ease-in-out infinite; }
+.seat-portrait.speaking { outline: 3px solid var(--color-neon-green); outline-offset: 2px; }
+.seat-portrait.out, .seat-portrait.disconnected { filter: grayscale(1) brightness(0.6); }
+.mt-you .seat-portrait { width: 36px; height: 36px; padding: 2px; }
+.compact .seat-portrait { width: 40px; height: 40px; padding: 2px; }
+@media (min-width: 900px) { .mt:not(.compact) .mt-seat .seat-portrait { width: 70px; height: 70px; } }
+.opponent-card.selectable .seat-portrait, .opponent-card.aimed .seat-portrait { outline: 3px solid var(--color-hazard); outline-offset: 2px; }
+.opponent-card.aimed.hostile .seat-portrait, .opponent-card.danger .seat-portrait { outline: 3px solid var(--color-alert); outline-offset: 2px; }
+@keyframes seat-portrait-glow { 0%, 100% { box-shadow: 0 0 8px 2px rgba(255, 214, 90, 0.5); } 50% { box-shadow: 0 0 24px 7px rgba(255, 214, 90, 0.95); } }
+@media (prefers-reduced-motion: reduce) { .seat-portrait.turn { animation: none; box-shadow: 0 0 18px 5px rgba(255, 214, 90, 0.85); } }

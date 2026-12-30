@@ -96,6 +96,8 @@ const isVoiceDucked = ref(false)
 // Without this guard the user can see music keep playing on the lobby
 // after exiting a game, because the play() promise resolves after unmount.
 let stopGeneration = 0
+// True from start() to stop(): a game is on screen, muted or not.
+let wanted = false
 
 watch([volume, isMuted], () => {
     saveSettings({ volume: volume.value, isMuted: isMuted.value })
@@ -116,6 +118,7 @@ function effectiveVolume(): number {
 
 export function useMusic() {
     function start(): void {
+        wanted = true
         const el = ensureAudio()
         if (!el || isMuted.value) return
         // Capture the stop generation at call time. If stop() runs while
@@ -142,6 +145,7 @@ export function useMusic() {
     function stop(): void {
         // Bump generation FIRST so any in-flight start() sees the change.
         stopGeneration++
+        wanted = false
         isPlaying.value = false
         // isDucked is module-global; a game that ends ducked and exits to the
         // lobby would otherwise start the NEXT game at the ducked volume.
@@ -173,6 +177,8 @@ export function useMusic() {
 
     function toggleMute(): void {
         isMuted.value = !isMuted.value
+        // Turned on in a game that began muted: start now.
+        if (!isMuted.value && wanted && !isPlaying.value) { start(); return }
         // If we just muted, fade out; if unmuted while playing, fade in.
         if (!audio) return
         if (isMuted.value) {
