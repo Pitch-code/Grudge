@@ -24,6 +24,6 @@ describe('landing guide heading', () => {
 
 describe('sitemap', () => {
     it('lists every static page', () => {
-        for (const page of pages) expect(sitemap, page).toContain(`<loc>https://open-mercy.com${page}</loc>`)
+        for (const page of pages) expect(sitemap, page).toContain(`<loc>https://mercydeck.com${page}</loc>`)
     })
 })

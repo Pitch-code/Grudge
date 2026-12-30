@@ -84,7 +84,7 @@ export function dareTiming(linkDate: string, today: string): 'today' | 'ended' |
 }
 
 export function dareLink(shareCode: string, date: string): string {
-    return `https://open-mercy.com/d/${shareCode}/${date}`
+    return `https://mercydeck.com/d/${shareCode}/${date}`
 }
 
 /** A day's deal as the dare sheet shows it: "Nov 29". */

@@ -132,7 +132,7 @@ function render() {
 
     ctx.fillStyle = '#52525b'
     ctx.font = '12px monospace'
-    ctx.fillText('open-mercy.com', 30, 380)
+    ctx.fillText('mercydeck.com', 30, 380)
 }
 
 // The canvas only exists once the modal is in the DOM, so render after the
@@ -148,7 +148,7 @@ function download() {
     const canvas = canvasEl.value
     if (!canvas) return
     const link = document.createElement('a')
-    link.download = 'open-mercy-stats.png'
+    link.download = 'mercydeck-stats.png'
     link.href = canvas.toDataURL('image/png')
     link.click()
 }

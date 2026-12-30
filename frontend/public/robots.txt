@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://open-mercy.com/sitemap.xml
+Sitemap: https://mercydeck.com/sitemap.xml

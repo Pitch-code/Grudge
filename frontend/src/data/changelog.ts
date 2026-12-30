@@ -286,28 +286,12 @@ export const CHANGELOG: ChangelogEntry[] = [
         body: "Voice chat in multiplayer rooms stopped working at the end of September. It's fixed: in any room, tap the mic and talk to everyone at the table.",
     },
     {
-        id: '2026-10-19',
-        level: 'loud',
-        tag: 'NEW',
-        title: 'Star MercyDeck on GitHub',
-        body: "MercyDeck is free, with no download, and one person builds it. A star on GitHub costs you one tap and helps more players find the game, which is what keeps it running and free for everyone.",
-        cta: { label: 'STAR ON GITHUB', href: 'https://github.com/alii13/open-mercy' },
-    },
-    {
         id: '2026-10-14',
         level: 'loud',
         tag: 'NEW',
         title: 'Change your name from your profile',
         body: "Don't like your name? Open your profile and tap the pencil next to it. Type a new one, save, and it shows everywhere: the table, the leaderboard and your friends list.",
         cta: { label: 'EDIT MY NAME', ownProfile: true },
-    },
-    {
-        id: '2026-10-13',
-        level: 'loud',
-        tag: 'NEW',
-        title: 'Join MercyDeck on Telegram',
-        body: "We now have a Telegram channel. New ranks, rule changes and events land there first. Join to hear about them before anyone else.",
-        cta: { label: 'JOIN ON TELEGRAM', href: 'https://t.me/openmercy' },
     },
     {
         id: '2026-10-12T22:00Z',

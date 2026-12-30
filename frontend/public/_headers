@@ -3,7 +3,7 @@
 # from several Google and Cloudflare hosts; a full allowlist needs a
 # report-only rollout first. frame-ancestors alone stops clickjacking.
 /*
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

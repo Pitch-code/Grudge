@@ -339,10 +339,12 @@ onMounted(() => {
 
 // The app card waits behind the claim spotlight and the dare.
 const today = new Date().toISOString().slice(0, 10)
+// MercyDeck has no iPhone app of its own, so there is nothing to offer.
+const HAS_IPHONE_APP: boolean = false
 const appAsk = ref(false)
 const iPhoneBrowser = isIPhoneBrowser(navigator as Navigator & { standalone?: boolean }, Capacitor.isNativePlatform())
 onMounted(() => {
-    appAsk.value = !claimSpotlight.value && !props.dare && shouldAskForApp(iPhoneBrowser, today)
+    appAsk.value = HAS_IPHONE_APP && !claimSpotlight.value && !props.dare && shouldAskForApp(iPhoneBrowser, today)
     if (!appAsk.value) return
     markAppAskShown(today)
     track('app_ask_shown', { mode: props.mode })
@@ -498,7 +500,7 @@ function sharePayload() {
     biggestStack: props.stats?.biggestStack ?? 0,
     unosCalled: props.stats?.unosCalled ?? 0,
     peakHand: props.stats?.peakHand ?? 0,
-    siteUrl: 'open-mercy.com',
+    siteUrl: 'mercydeck.com',
   }
 }
 
@@ -539,7 +541,7 @@ async function shareWithImage(opts: { text: string; url: string; fallbackUrl: st
   if (preferNativeShare() && navAny.canShare && navAny.share) {
     const blob = await generateShareImage(sharePayload())
     if (blob) {
-      const file = new File([blob], 'open-mercy-win.png', { type: 'image/png' })
+      const file = new File([blob], 'mercydeck-win.png', { type: 'image/png' })
       if (navAny.canShare({ files: [file] })) {
         try {
           await navAny.share({
@@ -560,7 +562,7 @@ async function shareWithImage(opts: { text: string; url: string; fallbackUrl: st
   window.open(opts.fallbackUrl, '_blank')
 }
 
-const SITE_URL = 'https://open-mercy.com'
+const SITE_URL = 'https://mercydeck.com'
 const shareText = () => props.mode === 'mp'
   ? 'Just destroyed my friends in MercyDeck. No mercy given. Play me if you dare.'
   : 'Just destroyed the bot in MercyDeck. No mercy given. Play me if you dare.'

@@ -8,5 +8,5 @@ import { Capacitor } from '@capacitor/core'
  * else's phone and serves no /api routes.
  */
 export function siteOrigin(): string {
-    return Capacitor.isNativePlatform() ? 'https://open-mercy.com' : window.location.origin
+    return Capacitor.isNativePlatform() ? 'https://mercydeck.com' : window.location.origin
 }

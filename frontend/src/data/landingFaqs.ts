@@ -27,11 +27,6 @@ export const LANDING_FAQS: readonly { q: string; a: string; webOnly?: true }[] =
     a: 'Yes. It works on iPhone, Android, and desktop browsers, with a layout built for touch screens.',
   },
   {
-    webOnly: true,
-    q: 'Is there an iPhone app?',
-    a: 'Yes. MercyDeck is a free app on the App Store, with the same rooms, bots and daily deal as the website. On Android it runs in the browser.',
-  },
-  {
     q: 'Does the game include Draw 6 and Draw 10?',
     a: 'Yes. Both Draw 6 and Draw 10 cards are included, along with the other brutal action cards.',
   },
