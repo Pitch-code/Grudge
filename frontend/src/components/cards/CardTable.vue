@@ -5,7 +5,8 @@
  * A game supplies what goes in the middle and which cards may be tapped.
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { CircleHelp, WifiOff } from 'lucide-vue-next'
+import { ArrowDownUp, CircleHelp, WifiOff } from 'lucide-vue-next'
+import LoungeSeat from './LoungeSeat.vue'
 import Button from '../ui/Button.vue'
 import Modal from '../ui/Modal.vue'
 import TableTools from '../social/TableTools.vue'
@@ -16,6 +17,7 @@ import { META } from './meta'
 import { useCardGame } from '../../composables/useCardGame'
 import { soundEffects } from '../../composables/useSoundEffects'
 import { siteOrigin } from '../../utils/siteOrigin'
+import { useTableMusic } from '../../composables/useTableMusic'
 import type { CardId } from '../../../../shared/cards/deck'
 import { TURN_MS, type TableView } from '../../../../shared/cards/table'
 
@@ -41,6 +43,10 @@ const props = defineProps<{
   fresh: boolean
   /** Height a game adds under each seat for its own cards. */
   seatExtra?: number
+  /** Premium table: how the hand splits into melds and loose cards, in hand order. */
+  groups?: { n: number; label: string; ok: boolean }[]
+  /** Premium table: changes the order of the loose cards. */
+  sort?: (() => void) | null
 }>()
 const emit = defineEmits<{ card: [CardId]; leave: [] }>()
 
@@ -53,6 +59,7 @@ const SUIT_WORD: Record<string, string> = { S: 'spades', H: 'hearts', D: 'diamon
 const RANK_WORD: Record<string, string> = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' }
 const cardName = (c: CardId) => { const [s, r] = c.split('-'); return `${RANK_WORD[r!] ?? r} of ${SUIT_WORD[s!]}` }
 const TINTS = ['#e0455f', '#2f86c9', '#8a55c9', '#d18a1d']
+const lounge = computed(() => !!meta.value.lounge)
 
 const { bubbles } = useTableSocial()
 const voice = useVoiceStore()
@@ -96,6 +103,30 @@ function place(id: string) {
   return { left: `${box.value.w / 2 + Math.cos(a) * oval.value.rx}px`, top: `${box.value.h / 2 + Math.sin(a) * oval.value.ry}px` }
 }
 
+// --- The premium table: opponents along the top, the middle below them, you at the bottom ---
+const short = computed(() => win.value.h < 520)
+const others = computed(() => around.value.filter(s => s.id !== props.view.you))
+const meSeat = computed(() => around.value.find(s => s.id === props.view.you))
+const seatW = computed(() => (short.value ? 140 : win.value.w >= 900 ? 122 : 92))
+const seatH = computed(() => (short.value ? 46 : 92))
+function placeTop(i: number) {
+  const n = others.value.length
+  const { w, h } = box.value
+  const at = n < 2 ? [0.5] : n === 2 ? [0.18, 0.82] : [0.14, 0.5, 0.86]
+  const x = Math.max(seatW.value / 2 + 4, Math.min(w - seatW.value / 2 - 4, w * at[i]!))
+  // The ends of the row sit lower, following the curve of the table.
+  const drop = short.value || at[i] === 0.5 ? 0 : Math.min(30, h * 0.06)
+  return { left: `${x}px`, top: `${seatH.value / 2 + 8 + drop}px` }
+}
+/** The clear room under the opponents, for the piles and melds. */
+const area = computed(() => {
+  const top = seatH.value + (short.value ? 10 : 30)
+  const w = Math.max(200, Math.min(box.value.w - 20, 820))
+  const h = Math.max(96, box.value.h - top - 4)
+  return { w, h, cx: box.value.w / 2, cy: top + h / 2 }
+})
+const centreSize = computed(() => (lounge.value ? { rx: area.value.w / 2, ry: area.value.h / 2, open: true } : { ...oval.value, open: false }))
+
 // --- Your hand, fanned ---
 const cardW = computed(() => (win.value.h < 480 ? 46 : win.value.h < 640 ? 56 : win.value.w < 700 ? 64 : 86))
 const fan = computed(() => {
@@ -106,11 +137,45 @@ const fan = computed(() => {
   const mid = (n - 1) / 2
   // A hand that scrolls lies flatter, so its end cards stay within reach.
   const turn = n < 2 ? 0 : step * (n - 1) + cardW.value > room ? 6 / mid : Math.min(3, 30 / n)
+  if (lounge.value) return grouped()
   return {
     width: step * (n - 1) + cardW.value,
     height: cardW.value * 1.65 + 16,
     cards: props.hand.map((c, i) => ({ c, left: i * step, rot: (i - mid) * turn, drop: ((i - mid) ** 2 / Math.max(36, mid * mid)) * cardW.value * 0.126 })),
+    labels: [] as { key: string; label: string; ok: boolean; left: number; width: number }[],
   }
+})
+/** The premium hand lies flat, with a gap between each meld and its name underneath. */
+function grouped() {
+  const n = props.hand.length
+  const cw = cardW.value
+  const groups = props.groups?.length ? props.groups : [{ n, label: '', ok: false }]
+  const count = groups.filter(g => g.n).length
+  const gap = Math.round(cw * 0.2)
+  const room = Math.min(win.value.w, 1000) - 40 - cw * count - gap * Math.max(0, count - 1)
+  const step = n <= count ? 0 : Math.max(cw * 0.36, Math.min(cw * 0.62, room / (n - count)))
+  const cards: { c: CardId; left: number; rot: number; drop: number }[] = []
+  const labels: { key: string; label: string; ok: boolean; left: number; width: number }[] = []
+  let x = 0
+  let at = 0
+  for (const g of groups) {
+    if (!g.n) continue
+    const width = step * (g.n - 1) + cw
+    for (let k = 0; k < g.n; k++) cards.push({ c: props.hand[at + k]!, left: x + k * step, rot: 0, drop: 0 })
+    if (g.label) labels.push({ key: props.hand[at]!, label: g.label, ok: g.ok, left: x, width })
+    at += g.n
+    x += width + gap
+  }
+  return { width: Math.max(cw, x - gap), height: cw * 1.42 + 42, cards, labels }
+}
+const inGroup = computed(() => {
+  const out = new Set<CardId>()
+  let at = 0
+  for (const g of props.groups ?? []) {
+    if (g.ok) for (const c of props.hand.slice(at, at + g.n)) out.add(c)
+    at += g.n
+  }
+  return out
 })
 
 const refused = ref<CardId | null>(null)
@@ -243,6 +308,8 @@ const ranked = computed(() => {
 })
 const canDeal = computed(() => (isSolo.value && daily.value !== 'scored') || (props.view.kind === 'private' && props.view.host === props.view.you))
 
+useTableMusic(() => !!result.value)
+
 const showRules = ref(false)
 const confirmLeave = ref(false)
 const shared = ref(false)
@@ -270,17 +337,27 @@ const theme = computed(() => ({
 </script>
 
 <template>
-  <div ref="root" class="ct" :style="theme">
+  <div ref="root" class="ct" :class="{ 'ct--lounge': lounge }" :style="theme">
     <header class="ct-bar">
       <button v-focus-ring class="ct-icon" aria-label="Rules" @click="showRules = true"><CircleHelp :size="20" :stroke-width="2" aria-hidden="true" /></button>
       <p class="ct-title">{{ meta.name }}<span>{{ daily ? (daily === 'scored' ? "Today's deal" : "Today's deal, practice") : view.length === 'match' ? meta.matchLabel : 'One deal' }}</span></p>
       <TableTools :online="!isSolo" :you="view.you" :seats="view.seats" @leave="askLeave" />
     </header>
 
+    <div class="ct-play">
+    <div v-if="lounge" class="ct-board" aria-hidden="true"><div class="ct-cloth" /></div>
     <main ref="stage" class="ct-stage">
-      <div class="ct-table" :style="{ width: `${oval.rx * 2}px`, height: `${oval.ry * 2}px` }"><div class="ct-felt" /></div>
-      <div class="ct-center"><slot name="center" :angle-of="angleOf" :oval="oval" /></div>
-      <ul class="ct-seats" aria-label="Players">
+      <div v-if="!lounge" class="ct-table" :style="{ width: `${oval.rx * 2}px`, height: `${oval.ry * 2}px` }"><div class="ct-felt" /></div>
+      <div class="ct-center" :style="lounge ? { left: `${area.cx}px`, top: `${area.cy}px` } : undefined"><slot name="center" :angle-of="angleOf" :oval="centreSize" /></div>
+      <ul v-if="lounge" class="ct-seats" aria-label="Players">
+        <li v-for="(s, i) in others" :key="s.id" :data-seat="s.id" class="ct-top" :style="placeTop(i)">
+          <LoungeSeat
+            :seat="s" :you="false" :turn="view.status === 'playing' && waiting(s.id)" :flash="view.status === 'playing' && waiting(s.id)"
+            :cards="s.cards" :note="notes[s.id]" :say="bubbles[s.id]" :speaking="voice.speakingUserIds.has(s.id)" :left="1" :side="short"
+          />
+        </li>
+      </ul>
+      <ul v-else class="ct-seats" aria-label="Players">
         <li v-for="(s, i) in around" :key="s.id" :data-seat="s.id" class="ct-seat" :class="{ on: waiting(s.id), away: !s.connected }" :style="place(s.id)">
           <span v-if="bubbles[s.id]" class="ct-say">{{ bubbles[s.id] }}</span>
           <span class="ct-disc" :data-speaking="voice.speakingUserIds.has(s.id) || undefined" :style="{ '--tint': TINTS[i % TINTS.length], '--left': s.id === view.you && turnEndsAt !== null ? clockShare : 1 }">
@@ -298,7 +375,7 @@ const theme = computed(() => ({
 
     <section class="ct-me" aria-label="Your hand">
       <slot name="mine" />
-      <div class="ct-turn" :class="{ mine: active }">
+      <div v-if="!lounge" class="ct-turn" :class="{ mine: active }">
         <span class="ct-prompt" role="status">{{ prompt }}</span>
         <span v-if="active && secondsLeft !== null" class="ct-secs" :class="{ hurry: secondsLeft <= 10 }">{{ secondsLeft }}s</span>
         <button v-if="alt" v-focus-ring class="ct-act ct-alt" @click="alt.run()">{{ alt.label }}</button>
@@ -307,13 +384,36 @@ const theme = computed(() => ({
       <div class="ct-scroll"><div class="ct-hand" :style="{ width: `${fan.width}px`, height: `${fan.height}px` }">
         <button
           v-for="(f, i) in fan.cards" :key="f.c" v-focus-ring class="ct-card"
-          :class="{ can: playable.includes(f.c), cannot: active && !playable.includes(f.c), picked: picked.includes(f.c), marked: marked.includes(f.c), no: refused === f.c }"
+          :class="{ can: playable.includes(f.c), cannot: !lounge && active && !playable.includes(f.c), picked: picked.includes(f.c), marked: marked.includes(f.c) && !inGroup.has(f.c), no: refused === f.c }"
           :style="{ left: `${f.left}px`, zIndex: i + 1, '--rot': `${f.rot}deg`, '--drop': `${f.drop}px` }"
           :aria-label="cardName(f.c)" :aria-disabled="!playable.includes(f.c)" :aria-pressed="picked.includes(f.c) || undefined"
           :data-card="f.c" @click="tap(f.c)"
         ><span :data-fly="f.c" data-zone="hand" class="ct-fill"><PlayingCard :card="f.c" plain /></span></button>
+        <p
+          v-for="g in fan.labels" :key="g.key" class="ct-group" :class="{ ok: g.ok }"
+          :style="{ left: `${g.left}px`, width: `${g.width}px`, top: `${cardW * 1.42 + 19}px` }"
+        ><span><i aria-hidden="true">{{ g.ok ? '✓' : '✕' }}</i>{{ g.label }}</span></p>
       </div></div>
+      <div v-if="lounge" class="ct-dock">
+        <div class="ct-you" :data-seat="meSeat?.id">
+          <LoungeSeat
+            v-if="meSeat" :seat="meSeat" you :turn="view.status === 'playing' && waiting(meSeat.id)" :flash="view.status === 'playing' && waiting(meSeat.id)"
+            :cards="meSeat.cards" :note="notes[meSeat.id]" :say="bubbles[meSeat.id]" :speaking="voice.speakingUserIds.has(meSeat.id)"
+            :left="turnEndsAt !== null ? clockShare : 1" :side="short"
+          />
+        </div>
+        <div class="ct-turn" :class="{ mine: active }">
+          <span class="ct-prompt" role="status">{{ prompt }}</span>
+          <span v-if="active && secondsLeft !== null" class="ct-secs" :class="{ hurry: secondsLeft <= 10 }">{{ secondsLeft }}s</span>
+        </div>
+        <div class="ct-buttons">
+          <button v-if="alt" v-focus-ring class="ct-act ct-alt" @click="alt.run()">{{ alt.label }}</button>
+          <button v-if="action" v-focus-ring class="ct-act ct-main" :disabled="action.disabled" @click="action.run()">{{ action.label }}</button>
+          <button v-if="sort" v-focus-ring class="ct-act ct-sort" @click="sort()"><ArrowDownUp :size="16" :stroke-width="2.5" aria-hidden="true" />Sort</button>
+        </div>
+      </div>
     </section>
+    </div>
 
     <div ref="air" class="ct-air" aria-hidden="true" />
     <p v-if="reconnecting" class="ct-net" role="status">Connection lost. Getting you back to the table.</p>
@@ -451,4 +551,70 @@ const theme = computed(() => ({
 .ct-say { position: absolute; bottom: 100%; left: 50%; z-index: 30; transform: translate(-50%, 8px); width: max-content; max-width: 130px; padding: 4px 9px; border-radius: 12px; background: #fff; color: #14110a; font-size: var(--text-xs); font-weight: 600; line-height: 1.25; text-align: center; overflow-wrap: anywhere; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5); pointer-events: none; }
 .ct-disc[data-speaking] { outline: 3px solid var(--color-neon-green); outline-offset: 2px; }
 @media (max-width: 374px) { .ct-icon { width: 36px; height: 36px; } .ct-title { font-size: var(--text-sm); } }
+
+/* The play area: for the classic games it simply passes its height to the stage and hand. */
+.ct-play { position: relative; display: flex; flex: 1 0 auto; flex-direction: column; }
+
+/* The premium table: green cloth in a gold-edged wooden rail, under warm lamps. */
+.ct--lounge {
+  background:
+    radial-gradient(circle at 8% 14%, rgba(255, 170, 70, 0.28), transparent 22%),
+    radial-gradient(circle at 92% 18%, rgba(255, 170, 70, 0.24), transparent 20%),
+    radial-gradient(circle at 80% 4%, rgba(190, 80, 200, 0.2), transparent 26%),
+    radial-gradient(circle at 20% 92%, rgba(120, 60, 200, 0.18), transparent 30%),
+    linear-gradient(180deg, #2a1420 0%, #150b12 45%, #070406 100%);
+}
+.ct--lounge .ct-title { font-family: Georgia, 'Times New Roman', serif; font-size: var(--text-xl); color: #ffd873; text-shadow: 0 2px 0 #6d4210, 0 0 18px rgba(255, 190, 70, 0.45); }
+.ct--lounge .ct-title span { font-family: var(--font-body); color: #e8d3a0; text-shadow: none; }
+.ct--lounge .ct-icon { border-color: rgba(233, 189, 85, 0.6); background: #14101a; color: #ffe7a6; }
+.ct-board {
+  position: absolute; inset: 34px 6px 34px; padding: 10px; border-radius: 44% / 22%;
+  background: linear-gradient(160deg, #6a3a1c, #2b160b 30%, #1a0d07 65%, #5a3018);
+  box-shadow: 0 0 0 2px #b9872f, 0 26px 50px rgba(0, 0, 0, 0.7), inset 0 2px 2px rgba(255, 255, 255, 0.25);
+}
+.ct-cloth {
+  width: 100%; height: 100%; border-radius: inherit; border: 3px solid #d9a94a;
+  background:
+    radial-gradient(ellipse 72% 62% at 50% 46%, transparent 68%, rgba(255, 224, 140, 0.13) 68.5%, transparent 69.5%),
+    radial-gradient(ellipse at 50% 40%, var(--felt-1) 0%, var(--felt-2) 55%, var(--felt-3) 100%);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.6);
+}
+@media (min-width: 900px) and (min-height: 521px) { .ct-board { inset: 46px max(12px, calc(50% - 620px)) 40px; border-radius: 260px / 50%; } }
+.ct--lounge .ct-stage { min-height: 290px; }
+.ct-top { position: absolute; transform: translate(-50%, -50%); --seat-w: 88px; }
+.ct--lounge .ct-hand { margin-bottom: 2px; }
+.ct--lounge .ct-card { transform-origin: 50% 100%; }
+.ct--lounge .ct-card.marked :deep(.pc) { box-shadow: 0 0 0 2px var(--accent); }
+.ct--lounge .ct-card.picked :deep(.pc) { box-shadow: 0 0 0 3px var(--accent), 0 0 18px var(--accent); }
+.ct--lounge :deep(.pc--back) { background: linear-gradient(150deg, #5b2a86, #240d45); box-shadow: 0 0 0 2px #e0b04e, 0 3px 8px rgba(0, 0, 0, 0.5); }
+.ct-group { position: absolute; display: flex; justify-content: center; pointer-events: none; }
+.ct-group span { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 3px; border-radius: var(--radius-pill); background: rgba(6, 14, 9, 0.82); color: #f4ecd8; font-size: var(--text-xs); white-space: nowrap; }
+.ct-group i { display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #c33a30; color: #fff; font-size: 9px; font-style: normal; font-weight: 700; }
+.ct-group.ok i { background: #27a545; }
+.ct-dock { position: relative; z-index: 20; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--spacing-2); --seat-w: 88px; --face: 48px; }
+.ct-you { min-width: 88px; }
+.ct-dock .ct-turn { margin: 0; min-height: 0; flex-direction: column; gap: 2px; }
+.ct-dock .ct-prompt { padding: 3px 10px; border-radius: 10px; background: rgba(6, 12, 8, 0.78); font-size: var(--text-sm); line-height: 1.25; }
+.ct-dock .ct-secs { font-size: var(--text-sm); color: #ffe7a6; }
+.ct-buttons { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 96px; }
+.ct--lounge .ct-act { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid rgba(255, 235, 170, 0.7); border-radius: 12px; background: linear-gradient(180deg, #ffd36a, #c9831c); color: #241302; text-transform: uppercase; letter-spacing: 0.04em; box-shadow: 0 5px 14px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.6); }
+.ct--lounge .ct-alt { background: linear-gradient(180deg, #d8483c, #8e1c18); color: #fff; }
+.ct--lounge .ct-sort { background: linear-gradient(180deg, #43306f, #21143f); color: #ffe7a6; }
+.ct--lounge .ct-act:disabled { opacity: 0.45; }
+@media (min-width: 700px) {
+  .ct-dock { max-width: 1000px; margin: 0 auto; grid-template-columns: 1fr auto 1fr; }
+  .ct-you { grid-column: 2; grid-row: 1; }
+  .ct-dock .ct-turn { grid-column: 1; grid-row: 1; justify-self: end; }
+  .ct-buttons { grid-column: 3; grid-row: 1; flex-direction: row; justify-self: start; }
+  .ct-dock { --seat-w: 122px; --face: 56px; }
+  .ct-top { --seat-w: 118px; --face: 66px; }
+}
+@media (max-height: 520px) {
+  .ct--lounge .ct-stage { min-height: 150px; }
+  .ct--lounge .ct-title { font-size: var(--text-base); }
+  .ct-board { inset: 8px 4px 8px; border-radius: 120px / 50%; padding: 6px; }
+  .ct-dock, .ct-top { --face: 36px; --seat-w: 84px; }
+  .ct-buttons { flex-direction: row; }
+  .ct--lounge .ct-act { min-height: 32px; }
+}
 </style>

@@ -27,7 +27,13 @@ const inSuitOrder = (a: CardId, b: CardId) => SUIT_ORDER.indexOf(suitOf(a)) - SU
 const sortMeld = (m: CardId[]) => [...m].sort(inRankOrder)
 /** Melds first, then the loose cards by suit. */
 const melded = computed(() => g.value.melds.flatMap(sortMeld))
-const hand = computed(() => [...melded.value, ...props.view.hand.filter(c => !melded.value.includes(c)).sort(inSuitOrder)])
+const byRank = ref(false)
+const loose = computed(() => props.view.hand.filter(c => !melded.value.includes(c)).sort(byRank.value ? inRankOrder : inSuitOrder))
+const hand = computed(() => [...melded.value, ...loose.value])
+const groups = computed(() => [
+  ...g.value.melds.map(m => ({ n: m.length, ok: true, label: new Set(m.map(rankOf)).size === 1 ? 'Set' : 'Run' })),
+  { n: loose.value.length, ok: false, label: `Loose ${total(loose.value)}` },
+])
 const marked = computed(() => melded.value)
 
 const picked = ref<CardId[]>([])
@@ -76,7 +82,7 @@ const prompt = computed(() => {
 const notes = computed(() => Object.fromEntries(props.view.seats.map(s => {
   const i = props.view.order.indexOf(s.id)
   const v = g.value
-  const role = i < 0 ? '' : v.end ? `${total(v.end.dead[i]!)} deadwood` : i === me.value ? `${v.deadwood} deadwood` : i === v.dealer ? 'Dealer' : ''
+  const role = i < 0 ? '' : v.end ? `${total(v.end.dead[i]!)} deadwood` : i === v.dealer ? 'Dealer' : ''
   const score = props.view.length === 'match' ? `${s.score} pts` : ''
   return [s.id, [role, score].filter(Boolean).join(' · ')]
 })))
@@ -109,14 +115,14 @@ function layout(oval: { rx: number; ry: number }) {
   const room = Math.max(190, Math.min(oval.rx * 2 - 16, 460))
   // Ten cards, up to three gaps.
   const small = Math.round(Math.max(20, Math.min(flat ? 24 : 40, (room - 24) / 7)))
-  return { w, side: w * 0.85, small, hint: oval.ry > 130 }
+  return { w, side: w * 0.85, small, hint: oval.ry > 100 }
 }
 </script>
 
 <template>
   <CardTable
     game="gin" :view="view" :hand="hand" :playable="playable" :active="mine" :picked="picked" :marked="marked"
-    :prompt="prompt" :action="action" :alt="alt" :notes="notes" :exit-to="exitTo" :fresh="g.phase === 'first' && !g.last" @card="tap" @leave="emit('leave')"
+    :prompt="prompt" :action="action" :alt="alt" :notes="notes" :exit-to="exitTo" :fresh="g.phase === 'first' && !g.last" :groups="groups" :sort="() => { byRank = !byRank }" @card="tap" @leave="emit('leave')"
   >
     <template #center="{ oval }">
       <template v-for="l in [layout(oval)]" :key="0">
@@ -133,7 +139,10 @@ function layout(oval: { rx: number; ry: number }) {
           >
             <span v-for="c in g.top" :key="c" class="gn-card" :data-fly="c" data-zone="pile" :data-from="idAt(g.by)"><PlayingCard :card="c" plain /></span>
           </button>
-          <p v-if="l.hint" class="gn-hint" :style="{ top: `${l.w * 0.95}px` }"><span :style="{ left: `${-l.side}px` }">Draw</span><span :style="{ left: `${l.side}px` }">Discard</span></p>
+          <template v-if="l.hint">
+            <span class="gn-hint" :style="{ left: `${-l.side}px`, top: `${l.w * 0.71 + 8}px` }">Draw pile</span>
+            <span class="gn-hint" :style="{ left: `${l.side}px`, top: `${l.w * 0.71 + 8}px` }">Discard</span>
+          </template>
         </div>
         <div v-else class="gn-show" :style="{ '--card-w': `${l.small}px` }">
           <div v-for="r in rows" :key="r.seat" class="gn-row" :aria-label="`${nameAt(r.seat)}: cards`">
@@ -153,8 +162,7 @@ function layout(oval: { rx: number; ry: number }) {
 .gn-pile.can { cursor: pointer; border-color: transparent; box-shadow: 0 0 0 3px var(--accent), 0 0 20px var(--accent); }
 .gn-card { position: absolute; left: -2px; top: -2px; border-radius: calc(var(--card-w) * 0.11); isolation: isolate; }
 .gn-count { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 26px; padding: 1px 6px; border-radius: var(--radius-pill); background: rgba(8, 8, 14, 0.88); border: 1px solid var(--accent); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-.gn-hint span { position: absolute; top: inherit; transform: translateX(-50%); font-size: var(--text-xs); color: rgba(255, 255, 255, 0.7); }
-.gn-hint { position: absolute; left: 0; }
+.gn-hint { position: absolute; transform: translateX(-50%); padding: 1px 9px; border-radius: var(--radius-pill); background: rgba(6, 14, 9, 0.8); color: #f4ecd8; font-size: var(--text-xs); white-space: nowrap; text-transform: uppercase; }
 
 .gn-show { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; z-index: 2; }
 .gn-row { display: flex; gap: 6px; }

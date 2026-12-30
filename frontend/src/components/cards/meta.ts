@@ -34,6 +34,8 @@ export interface GameMeta {
     scoreLine: (s: DailyScore) => string
     /** The felt, its rim light and the page's highlight. */
     theme: { accent: string; felt1: string; felt2: string; felt3: string }
+    /** Plays on the premium green table with portraits and grouped hands. */
+    lounge?: boolean
     /** Cards shown face up in the public table picture. */
     art: string[]
     table: Component
@@ -126,7 +128,8 @@ export const META: Record<string, GameMeta> = {
         // A daily score is kept low-is-better around DAILY_MID.
         scoreWord: s => (s.won ? `+${DAILY_MID - s.points}` : s.points === DAILY_MID ? 'Draw' : `-${s.points - DAILY_MID}`),
         scoreLine: s => (s.won ? `You won ${points(DAILY_MID - s.points)}.` : s.points === DAILY_MID ? 'Nobody scored.' : `You gave away ${points(s.points - DAILY_MID)}.`),
-        theme: { accent: '#3ee6b0', felt1: '#14604a', felt2: '#0b382c', felt3: '#051c16' },
+        lounge: true,
+        theme: { accent: '#f0c254', felt1: '#17824c', felt2: '#0c5a33', felt3: '#05301c' },
         art: ['H-7-0', 'H-8-0', 'H-9-0', 'S-K-0'],
         table: GinTable,
         rules: GinRules,
@@ -145,7 +148,8 @@ export const META: Record<string, GameMeta> = {
         // A daily score is kept low-is-better below RUMMY_MID.
         scoreWord: s => points(RUMMY_MID - s.points),
         scoreLine: s => (s.won ? `You won with ${points(RUMMY_MID - s.points)}.` : `You scored ${points(RUMMY_MID - s.points)}.`),
-        theme: { accent: '#5aa9ff', felt1: '#1b4a80', felt2: '#0f2d52', felt3: '#07162b' },
+        lounge: true,
+        theme: { accent: '#f0c254', felt1: '#17824c', felt2: '#0c5a33', felt3: '#05301c' },
         art: ['S-A-0', 'H-K-0', 'D-Q-0', 'C-J-0'],
         table: RummyTable,
         rules: RummyRules,

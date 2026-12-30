@@ -12,6 +12,7 @@ import EightsRules from './EightsRules.vue'
 import { useEights } from '../../composables/useEights'
 import { soundEffects } from '../../composables/useSoundEffects'
 import { siteOrigin } from '../../utils/siteOrigin'
+import { useTableMusic } from '../../composables/useTableMusic'
 import { RANKS, SUITS, fits, rankOf, suitOf, type CardId, type Suit } from '../../../../shared/eights/engine'
 import { TURN_MS, type TableView } from '../../../../shared/eights/table'
 
@@ -260,6 +261,7 @@ const step = (n: number) => (n < 2 ? 0 : Math.min(cardW.value + 6, (Math.min(wid
 
 // --- Result ---
 const result = computed(() => (props.view.status === 'result' ? props.view.result : null))
+useTableMusic(() => !!result.value)
 const showResult = ref(false)
 let resultTimer: ReturnType<typeof setTimeout> | undefined
 // A beat to see the last card land.

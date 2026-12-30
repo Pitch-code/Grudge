@@ -35,7 +35,23 @@ const ready = computed(() => {
   }
   return out.flat()
 })
-const hand = computed(() => [...ready.value, ...props.view.hand.filter(c => !ready.value.includes(c)).sort(inSuitOrder)])
+const byRank = ref(false)
+const inRankOrder = (a: CardId, b: CardId) => RANKS.indexOf(rankOf(a)) - RANKS.indexOf(rankOf(b)) || SUIT_ORDER.indexOf(suitOf(a)) - SUIT_ORDER.indexOf(suitOf(b))
+const loose = computed(() => props.view.hand.filter(c => !ready.value.includes(c)).sort(byRank.value ? inRankOrder : inSuitOrder))
+const hand = computed(() => [...ready.value, ...loose.value])
+/** The ready melds, then the rest, for the labels under your hand. */
+const groups = computed(() => {
+  const out: { n: number; label: string; ok: boolean }[] = []
+  let rest = ready.value
+  const used = new Set<CardId>()
+  for (const m of meldsIn(props.view.hand).sort((a, b) => total(b) - total(a) || b.length - a.length)) {
+    if (m.some(c => used.has(c))) continue
+    for (const c of m) used.add(c)
+    out.push({ n: m.length, ok: true, label: meldKind(m) === 'set' ? 'Set' : 'Run' })
+    rest = rest.slice(m.length)
+  }
+  return [...out, { n: loose.value.length, ok: false, label: 'Loose' }]
+})
 const marked = computed(() => [...ready.value, ...props.view.hand.filter(c => !ready.value.includes(c) && g.value.melds.some(m => fits(m, c)))])
 
 const picked = ref<CardId[]>([])
@@ -131,7 +147,16 @@ const setStrip = (el: unknown) => { strip.value = el as HTMLElement | null }
 watch(() => [g.value.pile.length, strip.value] as const, () => void nextTick(() => { if (strip.value) strip.value.scrollLeft = strip.value.scrollWidth }), { immediate: true })
 
 /** The room between the seats, and the card sizes that fit it. */
-function layout(oval: { rx: number; ry: number }) {
+function layout(oval: { rx: number; ry: number; open?: boolean }) {
+  // The premium table hands over a clear rectangle, with no seats at its sides.
+  if (oval.open) {
+    const width = Math.round(Math.min(720, oval.rx * 2))
+    const height = Math.round(oval.ry * 2)
+    const tight = height < 190
+    const pile = tight ? 34 : Math.round(Math.max(44, Math.min(70, width / 6.5)))
+    const small = tight ? 26 : Math.round(Math.max(30, Math.min(52, width / 9)))
+    return { width, height, pile, small, open: true }
+  }
   const flat = oval.ry < 110
   const sides = props.view.order.length > 2
   const room = oval.rx * 2 - (flat ? (sides ? 190 : 40) : sides ? 92 : 30)
@@ -141,18 +166,18 @@ function layout(oval: { rx: number; ry: number }) {
   const narrow = width < 200
   const pile = flat ? 29 : narrow ? 30 : Math.round(Math.max(36, Math.min(54, width / 6.5)))
   const small = flat ? 25 : narrow ? 23 : Math.round(Math.max(30, Math.min(42, width / 8)))
-  return { width, height, pile, small }
+  return { width, height, pile, small, open: false }
 }
 </script>
 
 <template>
   <CardTable
     game="rummy" :view="view" :hand="hand" :playable="playable" :active="mine" :picked="picked" :marked="marked"
-    :prompt="prompt" :action="action" :alt="alt" :notes="notes" :exit-to="exitTo" :fresh="!g.last" @card="tap" @leave="emit('leave')"
+    :prompt="prompt" :action="action" :alt="alt" :notes="notes" :exit-to="exitTo" :fresh="!g.last" :groups="groups" :sort="() => { byRank = !byRank }" @card="tap" @leave="emit('leave')"
   >
     <template #center="{ oval }">
       <template v-for="l in [layout(oval)]" :key="0">
-        <div class="rm" :style="{ width: `${l.width}px`, height: `${l.height}px` }">
+        <div class="rm" :class="{ open: l.open }" :style="{ width: `${l.width}px`, height: `${l.height}px` }">
           <div class="rm-melds" :style="{ '--card-w': `${l.small}px` }" aria-label="Melds on the table">
             <div class="rm-wrap">
               <button
@@ -213,4 +238,7 @@ function layout(oval: { rx: number; ry: number }) {
 .rm-drop.can :deep(.pc) { box-shadow: 0 0 0 2px var(--accent), 0 0 10px var(--accent); }
 .rm-drop.take { transform: translateY(-5px); }
 .rm-drop.take :deep(.pc) { background: color-mix(in srgb, var(--accent) 35%, #f4efe2); }
+/* On the premium table the piles sit together in the middle, above the melds. */
+.rm.open .rm-row { order: -1; justify-content: center; gap: 18px; }
+.rm.open .rm-strip { flex: 0 1 auto; }
 </style>

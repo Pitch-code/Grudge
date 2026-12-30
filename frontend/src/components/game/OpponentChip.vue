@@ -27,7 +27,7 @@
       class="seat-avatar"
     />
     <div class="opponent-info">
-      <span class="name">{{ name }}
+      <span class="name" :class="{ 'turn-flash': isActive && !isEliminated }">{{ name }}
         <span v-if="inVoice" class="voice-dot" :class="{ speaking: isSpeaking }" title="In voice"></span>
       </span>
       <span v-if="badge" class="rank" :style="{ color: rankInk(badge.color) }">{{ badge.title }}</span>

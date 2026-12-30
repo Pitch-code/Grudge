@@ -1680,3 +1680,6 @@ body.fx-ko-desat .game-view {
     display: none;
   }
 }
+
+/* The flashing plate on the player whose turn it is. */
+.opponent-card .name.turn-flash { align-self: flex-start; padding: 1px 6px; border-radius: 4px; }
