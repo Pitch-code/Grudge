@@ -10,6 +10,7 @@
 
       <div class="rules-body">
         <RulesTabs />
+        <LessonButton game="mercy" />
         <p class="rules-goal">
           Be the first to empty your hand. MercyDeck is brutal — penalties stack high
           and if you ever hold <strong>25 cards</strong>, you're <strong>eliminated</strong>.
@@ -58,6 +59,7 @@
 </template>
 
 <script setup lang="ts">
+import LessonButton from './lessons/LessonButton.vue'
 import { X } from 'lucide-vue-next'
 import Modal from './ui/Modal.vue'
 import RulesTabs from './RulesTabs.vue'

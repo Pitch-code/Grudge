@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LessonButton from '../lessons/LessonButton.vue'
 import RulesSheet from './RulesSheet.vue'
 defineEmits<{ close: [] }>()
 </script>
@@ -6,6 +7,7 @@ defineEmits<{ close: [] }>()
 <template>
   <RulesSheet title="Gin Rummy rules" @close="$emit('close')">
     <p class="lead">Put your ten cards into sets and runs before your opponent does.</p>
+      <LessonButton game="gin" />
     <h3>Melds and deadwood</h3>
     <ul>
       <li>A <b>set</b> is three or four cards of one rank.</li>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LessonButton from '../lessons/LessonButton.vue'
 import RulesSheet from './RulesSheet.vue'
 defineEmits<{ close: [] }>()
 </script>
@@ -6,6 +7,7 @@ defineEmits<{ close: [] }>()
 <template>
   <RulesSheet title="Hearts rules" @close="$emit('close')">
     <p class="lead">Take as few points as you can. Lowest score wins.</p>
+      <LessonButton game="hearts" />
     <h3>The deal</h3>
     <p>Four players, 13 cards each. Before play, you pass three cards: to the left, then the right, then across, then nobody, and round again.</p>
     <h3>Playing</h3>

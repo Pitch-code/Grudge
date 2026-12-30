@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LessonButton from '../lessons/LessonButton.vue'
 import GameAbout from '../GameAbout.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ArrowRight, Bot, Check, ChevronRight, Copy, Flame, Hash, Minus, Plus, Share2, ShieldCheck } from 'lucide-vue-next'
@@ -161,6 +162,7 @@ const LENGTHS: { id: Length; name: string }[] = [{ id: 'round', name: 'One round
       <GameSwitch current="eights" />
       <h1>Crazy Eights</h1>
       <p class="ep-lead">Match the suit or the number. An 8 changes everything. <button v-focus-ring class="ep-inline" @click="showRules = true">How to play</button></p>
+      <LessonButton game="eights" text="▶ Practice lesson" />
       <p v-if="problem" class="ep-problem" role="alert">{{ problem }}</p>
 
       <div class="ep-grid">

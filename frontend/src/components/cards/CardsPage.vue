@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** A classic card game's home, lobby and table, laid out like the Mercy lobby. */
+import LessonButton from '../lessons/LessonButton.vue'
 import GameAbout from '../GameAbout.vue'
 import { GAME_PAGES } from '../../data/gamePages'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
@@ -173,6 +174,7 @@ const myName = computed(() => (score.value ? auth.username : null))
       <GameSwitch :current="game" />
       <h1>{{ meta.name }}</h1>
       <p class="ep-lead">{{ meta.lead }} <button v-focus-ring class="ep-inline" @click="showRules = true">How to play</button></p>
+      <LessonButton :game="game" text="▶ Practice lesson" />
       <p v-if="problem" class="ep-problem" role="alert">{{ problem }}</p>
 
       <div class="ep-grid">

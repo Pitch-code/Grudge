@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LessonButton from '../lessons/LessonButton.vue'
 import { X } from 'lucide-vue-next'
 import Modal from '../ui/Modal.vue'
 import RulesTabs from '../RulesTabs.vue'
@@ -11,6 +12,7 @@ defineEmits<{ close: [] }>()
       <header><h2>How to play</h2><button v-focus-ring aria-label="Close" @click="$emit('close')"><X :size="20" :stroke-width="2" aria-hidden="true" /></button></header>
       <RulesTabs />
       <p class="lead">Be the first to get rid of all your cards.</p>
+      <LessonButton game="eights" />
       <h3>Your turn</h3>
       <ul>
         <li>Play a card that matches the top card's <b>suit</b> or <b>number</b>.</li>

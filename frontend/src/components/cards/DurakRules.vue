@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LessonButton from '../lessons/LessonButton.vue'
 import RulesSheet from './RulesSheet.vue'
 defineEmits<{ close: [] }>()
 </script>
@@ -6,6 +7,7 @@ defineEmits<{ close: [] }>()
 <template>
   <RulesSheet title="Durak rules" @close="$emit('close')">
     <p class="lead">Get rid of your cards. The last one holding any is the durak, the fool.</p>
+      <LessonButton game="durak" />
     <h3>The deal</h3>
     <p>Two to six players, 36 cards (6 up to Ace), six cards each. The face-up card under the pile shows the <b>trump</b> suit. The lowest trump attacks first; after that, the durak is attacked.</p>
     <h3>A bout</h3>

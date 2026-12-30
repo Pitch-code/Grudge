@@ -4,22 +4,17 @@ import { computed, ref, watch } from 'vue'
 import Modal from './ui/Modal.vue'
 import Button from './ui/Button.vue'
 import { useAuthStore } from '../stores/authStore'
+import { markNameAsked, nameAsked } from '../composables/useFirstVisit'
 
-const KEY = 'nameAsked'
-const asked = () => { try { return localStorage.getItem(KEY) === '1' } catch { return true } }
-const done = ref(asked())
 const auth = useAuthStore()
-const open = computed(() => !done.value && auth.isAuthenticated && auth.isAnonymous && auth.username !== 'Player')
+const open = computed(() => !nameAsked.value && auth.isAuthenticated && auth.isAnonymous && auth.username !== 'Player')
 
 const name = ref('')
 const problem = ref('')
 const saving = ref(false)
 watch(open, on => { if (on) name.value = auth.username }, { immediate: true })
 
-function close() {
-  done.value = true
-  try { localStorage.setItem(KEY, '1') } catch { /* Asked again next visit. */ }
-}
+const close = markNameAsked
 async function save() {
   const wanted = name.value.trim()
   if (!wanted || wanted === auth.username) { close(); return }

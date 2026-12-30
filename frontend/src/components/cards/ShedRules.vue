@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LessonButton from '../lessons/LessonButton.vue'
 import RulesSheet from './RulesSheet.vue'
 defineEmits<{ close: [] }>()
 </script>
@@ -6,6 +7,7 @@ defineEmits<{ close: [] }>()
 <template>
   <RulesSheet title="Shed rules" @close="$emit('close')">
     <p class="lead">Get rid of all your cards. The last one holding any loses.</p>
+      <LessonButton game="shed" />
     <h3>The deal</h3>
     <p>Two to five players, one pack. Each gets three cards face down, three face up on top of them, and three in hand. Before play, <b>swap</b> hand cards with face-up ones: keep your best for later.</p>
     <h3>Your turn</h3>

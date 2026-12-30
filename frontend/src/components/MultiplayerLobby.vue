@@ -78,6 +78,7 @@
 
     <div class="lobby-content" :class="{ 'lobby-content--top': !mpStore.currentGame }">
       <GameSwitch v-if="!mpStore.currentGame" current="mercy" />
+      <LessonButton v-if="!mpStore.currentGame" game="mercy" text="▶ New here? Practice lesson" />
       <!-- Dead invite/room code: rooms close when everyone leaves, so a stale
            link can never succeed — offer escape hatches instead of a retry trap. -->
       <div v-if="roomEnded" class="room-ended-card" role="alert">
@@ -287,6 +288,7 @@
           </div>
         </div>
 
+        <Tour />
         <PublicTableCard
           class="public-table"
           :view="tableView"
@@ -686,6 +688,8 @@ import CupFollowSheet from './CupFollowSheet.vue'
 import { useCup } from '../composables/useCup'
 import AnnouncementChip from './AnnouncementChip.vue'
 import PublicTableCard from './PublicTableCard.vue'
+import Tour from './Tour.vue'
+import LessonButton from './lessons/LessonButton.vue'
 // The 3D table is its own chunk: three.js loads only when a room opens.
 // A chunk that fails to load (a deploy since page load, a dropped connection)
 // falls back to the list, the same as a browser that cannot draw the table.
