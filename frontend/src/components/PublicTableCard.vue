@@ -24,7 +24,7 @@ defineEmits<{ takeSeat: [] }>()
       <p id="pt-eyebrow" class="pt-eyebrow">PUBLIC TABLE<span class="pt-rules"> · {{ view.rules }}</span></p>
       <h2 id="pt-headline" class="pt-headline">{{ view.headline }}</h2>
       <p v-if="view.status" class="pt-status">{{ view.status }}</p>
-      <p class="pt-desc">{{ view.body }}</p>
+      <p class="pt-desc">{{ view.body }} Computer players fill empty seats.</p>
       <Button variant="secondary" size="md" block class="pt-cta" :disabled="loading" @click="$emit('takeSeat')">
         {{ loading ? 'FINDING A SEAT...' : 'TAKE A SEAT' }}
       </Button>

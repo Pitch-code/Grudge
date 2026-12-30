@@ -70,6 +70,8 @@ const story = computed(() => {
   return g.value.broken ? 'Hearts are broken' : `Trick ${Math.min(13, g.value.trickNo + 1)} of 13`
 })
 
+const queen = computed(() => g.value.trick.some(p => p.card === 'S-Q-0'))
+
 const notes = computed(() => Object.fromEntries(props.view.seats.map(s => {
   const i = props.view.order.indexOf(s.id)
   const now = i < 0 ? 0 : g.value.taken[i]!
@@ -90,7 +92,7 @@ function exitTo(card: CardId, before: TableView<HeartsView>): string | null {
 <template>
   <CardTable
     game="hearts" :view="view" :hand="hand" :playable="playable" :active="active" :picked="picked" :marked="g.received"
-    :prompt="prompt" :action="action" :notes="notes" :exit-to="exitTo" :fresh="view.hand.length === 13" @card="tap" @leave="emit('leave')"
+    :prompt="prompt" :note="queen ? 'Queen of spades: 13 points to whoever takes this trick.' : ''" :note-key="String(queen)" :action="action" :notes="notes" :exit-to="exitTo" :fresh="view.hand.length === 13" @card="tap" @leave="emit('leave')"
   >
     <template #center="{ angleOf }">
       <div class="ht">

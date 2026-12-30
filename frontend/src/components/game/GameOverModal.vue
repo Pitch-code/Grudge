@@ -9,7 +9,7 @@
       <div class="modal-card" ref="modalRef">
         <!-- Stamp title -->
         <div class="stamp" :class="{ 'stamp-win': isWinner, 'stamp-loss': !isWinner }">
-          <h1>{{ isWinner ? 'VICTORY' : isSpectator ? 'ELIMINATED' : 'DEFEATED' }}</h1>
+          <h1>{{ isWinner ? 'YOU WON' : 'YOU LOST' }}</h1>
           <div class="stamp-sub">{{ stampSub }}</div>
         </div>
 

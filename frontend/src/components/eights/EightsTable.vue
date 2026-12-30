@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TableTip from '../TableTip.vue'
+import { showTurnBanner } from '../../composables/useGameFeel'
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { CircleHelp, RotateCcw, RotateCw, WifiOff } from 'lucide-vue-next'
 import Button from '../ui/Button.vue'
@@ -99,6 +101,8 @@ const story = computed(() => {
   if (l.effect === 'draw2') return `Next player draws ${props.view.pending}`
   return `${who} played the ${cardName(l.card!)}`
 })
+
+watch(myTurn, on => { if (on) showTurnBanner() })
 
 // --- Moves ---
 const choosing = ref<CardId | null>(null)
@@ -313,7 +317,7 @@ function askLeave() {
 <template>
   <div ref="root" class="et" :style="{ '--card-w': `${cardW}px` }">
     <header class="et-bar">
-      <button v-focus-ring class="et-icon" aria-label="Rules" @click="showRules = true"><CircleHelp :size="20" :stroke-width="2" aria-hidden="true" /></button>
+      <button v-focus-ring class="et-icon" aria-label="How to play" @click="showRules = true"><CircleHelp :size="20" :stroke-width="2" aria-hidden="true" /><small class="icon-word">RULES</small></button>
       <p class="et-title">Crazy Eights<span>{{ daily ? (daily === 'scored' ? 'Today\'s deal' : 'Today\'s deal, practice') : view.mode === 'action' ? 'Action' : 'Classic' }}<template v-if="view.length === 'match'"> · first to {{ view.target }}</template></span></p>
       <TableTools :online="!isSolo" :you="view.you" :seats="view.seats" @leave="askLeave" />
     </header>
@@ -350,7 +354,7 @@ function askLeave() {
 
     <section class="et-me" aria-label="Your hand">
       <div class="et-turn" :class="{ mine: myTurn }">
-        <span class="et-prompt" role="status">{{ prompt }}</span>
+        <b v-if="myTurn" class="your-turn">YOUR TURN</b><span class="et-prompt" role="status">{{ myTurn ? prompt.replace(/^Your turn$/, '') : prompt }}</span>
         <span v-if="myTurn && secondsLeft !== null" class="et-secs" :class="{ hurry: secondsLeft <= 10 }">{{ secondsLeft }}s</span>
         <button v-if="canPass" v-focus-ring class="et-pass" @click="act({ kind: 'pass' })">Pass</button>
         <button v-else-if="canDraw" v-focus-ring class="et-pass" :class="{ strong: !hasPlay }" @click="act({ kind: 'draw' })">{{ view.pending ? `Draw ${view.pending}` : 'Draw' }}</button>
@@ -394,6 +398,7 @@ function askLeave() {
 
     <Modal :open="showResult && !!result" :close-on-esc="false" aria-label="Round result">
       <div v-if="result" class="et-result">
+        <p v-if="me?.inRound" class="verdict" :class="{ won: iWon }">{{ iWon ? 'YOU WON' : 'YOU LOST' }}</p>
         <h2>{{ headline }}</h2>
         <p class="et-sub"><template v-if="result.blocked">Nobody could play. Lowest hand wins. </template>{{ iWon ? '+' : '' }}{{ result.points }} points<template v-if="view.length === 'match'"> · first to {{ view.target }}</template></p>
         <ol>
@@ -425,6 +430,12 @@ function askLeave() {
       </div>
     </Modal>
 
+    <TableTip
+      v-if="!result"
+      :stuck="myTurn && !hasPlay && canDraw ? (view.pending ? `No 2 to play. Tap Draw ${view.pending}.` : 'No card to play. Tap the deck to draw.') : ''"
+      :note="view.last?.effect || view.last?.suit ? story : ''" :note-key="view.n"
+    />
+
     <EightsRules v-if="showRules" @close="showRules = false" />
   </div>
 </template>
@@ -441,7 +452,7 @@ function askLeave() {
   padding-top: env(safe-area-inset-top);
 }
 .et-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-1); padding: var(--spacing-1) var(--spacing-2); }
-.et-icon { display: grid; place-items: center; width: 44px; height: 44px; background: none; border: none; border-radius: var(--radius-md); color: var(--text-secondary); cursor: pointer; }
+.et-icon { align-content: center; display: grid; place-items: center; width: 44px; height: 44px; background: none; border: none; border-radius: var(--radius-md); color: var(--text-secondary); cursor: pointer; }
 .et-icon:hover { color: var(--text-primary); }
 .et-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-base); font-weight: 700; text-align: center; line-height: 1.2; }
 .et-title span { display: block; font-size: var(--text-xs); font-weight: 500; color: var(--text-secondary); }
@@ -568,4 +579,8 @@ function askLeave() {
 .et-say { position: absolute; bottom: 100%; left: 50%; z-index: 30; transform: translate(-50%, 8px); width: max-content; max-width: 130px; padding: 4px 9px; border-radius: 12px; background: #fff; color: #14110a; font-size: var(--text-xs); font-weight: 600; line-height: 1.25; text-align: center; overflow-wrap: anywhere; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5); pointer-events: none; }
 .et-disc[data-speaking] { outline: 3px solid var(--color-neon-green); outline-offset: 2px; }
 @media (max-width: 374px) { .et-icon { width: 36px; height: 36px; } .et-title { font-size: var(--text-sm); } }
+.your-turn { font-family: var(--font-display); font-size: var(--text-lg); letter-spacing: 0.12em; color: #00ff66; white-space: nowrap; }
+.verdict { margin: 0; font-family: var(--font-display); font-size: clamp(2rem, 9vw, 3rem); line-height: 1.1; letter-spacing: 0.08em; color: #ff4d5e; }
+.verdict.won { color: #00ff66; }
+.icon-word { display: block; margin-top: 1px; font-size: 9px; font-weight: 700; line-height: 1; letter-spacing: 0.04em; }
 </style>

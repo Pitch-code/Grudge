@@ -152,6 +152,7 @@
 
     <!-- Always-mounted global settings drawer (Teleport'd to body) -->
     <SettingsDrawer />
+      <NameAsk v-if="authStore.isAuthenticated" />
 
     <!-- Account: name, photo, following, email, claiming and deleting, in one modal.
          A signed-in guest claims here too, in place: same user id, so their
@@ -329,6 +330,7 @@ const GameView = gameScreen(() => import('./components/game/GameView.vue'), 'sp_
 const MultiplayerGameView = gameScreen(() => import('./components/game/MultiplayerGameView.vue'), 'mp_game_load_failed')
 import { vFocusRing } from './directives/focusRing'
 import { useAuthStore } from './stores/authStore'
+import NameAsk from './components/NameAsk.vue'
 import { useSocialStore } from './stores/socialStore'
 import { useChatStore } from './stores/chatStore'
 import { loadAnnouncement, refreshAnnouncement, useAnnouncement } from './composables/useAnnouncement'

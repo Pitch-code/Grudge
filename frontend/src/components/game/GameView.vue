@@ -169,7 +169,7 @@
       @select="handleWildColorSelect"
     />
 
-    <ZeroTip :card="store.topCard" />
+    <MercyHints v-if="store.gameState !== 'GAME_OVER'" :card="store.topCard" :must-draw="isMyTurn && !store.isDealing && store.turnState === 'WAITING_FOR_ACTION' && store.drawStack === 0 && !!myPlayer && !myPlayer.hand.some(canPlayFromHand)" />
 
     <PlayerSelectModal
       v-if="store.turnState === 'CHOOSING_PLAYER_TO_SWAP' && isMyTurn"
@@ -247,7 +247,7 @@ import HandFan from './HandFan.vue'
 import CardPile from './CardPile.vue'
 import ColorPickerModal from './ColorPickerModal.vue'
 import PlayerSelectModal from './PlayerSelectModal.vue'
-import ZeroTip from './ZeroTip.vue'
+import MercyHints from './MercyHints.vue'
 import DiscardAllPickerModal from './DiscardAllPickerModal.vue'
 import GameBackground from './GameBackground.vue'
 import SurveillanceBar from './SurveillanceBar.vue'

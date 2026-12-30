@@ -104,7 +104,7 @@ function layout(oval: { rx: number; ry: number }) {
 <template>
   <CardTable
     game="durak" :view="view" :hand="hand" :playable="playable" :active="mine" :picked="[]" :marked="[]"
-    :prompt="prompt" :action="action" :notes="notes" :exit-to="exitTo" :fresh="g.table.length === 0 && g.discarded === 0" @card="tap" @leave="emit('leave')"
+    :prompt="prompt" :stuck="mine && g.canTake && !g.legal.length ? 'You cannot beat it. Tap Take.' : ''" :action="action" :notes="notes" :exit-to="exitTo" :fresh="g.table.length === 0 && g.discarded === 0" @card="tap" @leave="emit('leave')"
   >
     <template #center="{ oval }">
       <div v-for="l in [layout(oval)]" :key="0" class="dt" :style="{ '--card-w': `${l.w}px` }">

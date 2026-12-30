@@ -136,7 +136,7 @@ const myName = computed(() => (score.value ? auth.username : null))
     <main v-if="lobby" class="ep-main ep-room">
       <template v-if="lobby.kind === 'public'">
         <h1>{{ people >= def.seats.max ? 'Table full' : 'Finding players' }}</h1>
-        <p class="ep-quiet">You are at the table. Anyone who joins now plays with you.</p>
+        <p class="ep-quiet">You are at the table. Anyone who joins now plays with you. Computer players fill empty seats.</p>
       </template>
       <template v-else>
         <h1 class="ep-code">{{ lobby.code }}</h1>

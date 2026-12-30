@@ -144,4 +144,5 @@ const tickerText = computed(() => props.message || props.actionText || '')
   .turn-indicator:not(.mine) .turn-dot { animation: none; }
   .ticker-text-enter-active, .ticker-text-leave-active { transition: none; }
 }
+.turn-indicator.mine { font-size: var(--text-base); font-weight: 800; letter-spacing: 0.14em; padding-block: 2px; }
 </style>

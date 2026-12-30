@@ -8,7 +8,8 @@
     title="How to play"
     @click="open = true"
   >
-    <CircleHelp :size="20" :stroke-width="2" aria-hidden="true" />
+    <CircleHelp :size="18" :stroke-width="2" aria-hidden="true" />
+    <small aria-hidden="true">RULES</small>
   </button>
   <RulesModal v-if="open" @close="open = false" />
 </template>
@@ -24,6 +25,8 @@ const open = ref(false)
 <style scoped>
 .rules-btn {
   display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
   align-items: center;
   justify-content: center;
   width: 44px;
@@ -45,4 +48,5 @@ const open = ref(false)
     color: var(--text-primary);
   }
 }
+small { font-size: 9px; font-weight: 700; line-height: 1; }
 </style>

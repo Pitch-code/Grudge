@@ -7,6 +7,8 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ArrowDownUp, CircleHelp, WifiOff } from 'lucide-vue-next'
 import LoungeSeat from './LoungeSeat.vue'
+import TableTip from '../TableTip.vue'
+import { showTurnBanner } from '../../composables/useGameFeel'
 import Button from '../ui/Button.vue'
 import Modal from '../ui/Modal.vue'
 import TableTools from '../social/TableTools.vue'
@@ -43,6 +45,11 @@ const props = defineProps<{
   fresh: boolean
   /** Height a game adds under each seat for its own cards. */
   seatExtra?: number
+  /** What to do when nothing in your hand can be played. */
+  stuck?: string
+  /** A word on what just happened, and what marks it as new. */
+  note?: string
+  noteKey?: string | number | null
   /** Premium table: how the hand splits into melds and loose cards, in hand order. */
   groups?: { n: number; label: string; ok: boolean }[]
   /** Premium table: changes the order of the loose cards. */
@@ -194,6 +201,10 @@ const clockShare = computed(() => (turnEndsAt.value === null ? 0 : Math.max(0, M
 const nextIn = computed(() => (nextAt.value === null ? null : Math.max(0, Math.ceil((nextAt.value - now.value) / 1000))))
 const waiting = (id: string) => props.view.actors.includes(id)
 
+// --- Your turn, and how it ended ---
+watch(() => props.active, on => { if (on && props.view.status === 'playing') showTurnBanner() })
+const promptText = computed(() => (props.active ? props.prompt.replace(/^Your turn\.?\s*/, '') : props.prompt))
+
 // --- Cards in the air ---
 const root = ref<HTMLElement | null>(null)
 const air = ref<HTMLElement | null>(null)
@@ -290,6 +301,13 @@ watch(result, r => {
 onUnmounted(() => clearTimeout(resultTimer))
 const nameOf = (id?: string | null) => (id === props.view.you ? 'You' : props.view.seats.find(s => s.id === id)?.name ?? 'Player')
 const iWon = computed(() => !!(result.value?.match ?? result.value?.winners)?.includes(props.view.you))
+/** Said first and largest, so nobody has to work out whether they won. */
+const verdict = computed(() => {
+  const r = result.value
+  if (!r || props.view.me < 0) return ''
+  if (!iWon.value) return 'YOU LOST'
+  return (r.match ?? r.winners).length > 1 && !r.rank && props.game !== 'durak' && props.game !== 'shed' ? 'YOU TIED' : 'YOU WON'
+})
 const headline = computed(() => {
   const r = result.value
   if (!r) return ''
@@ -339,7 +357,7 @@ const theme = computed(() => ({
 <template>
   <div ref="root" class="ct" :class="{ 'ct--lounge': lounge }" :style="theme">
     <header class="ct-bar">
-      <button v-focus-ring class="ct-icon" aria-label="Rules" @click="showRules = true"><CircleHelp :size="20" :stroke-width="2" aria-hidden="true" /></button>
+      <button v-focus-ring class="ct-icon" aria-label="How to play" @click="showRules = true"><CircleHelp :size="20" :stroke-width="2" aria-hidden="true" /><small class="icon-word">RULES</small></button>
       <p class="ct-title">{{ meta.name }}<span>{{ daily ? (daily === 'scored' ? "Today's deal" : "Today's deal, practice") : view.length === 'match' ? meta.matchLabel : 'One deal' }}</span></p>
       <TableTools :online="!isSolo" :you="view.you" :seats="view.seats" @leave="askLeave" />
     </header>
@@ -376,7 +394,7 @@ const theme = computed(() => ({
     <section class="ct-me" aria-label="Your hand">
       <slot name="mine" />
       <div v-if="!lounge" class="ct-turn" :class="{ mine: active }">
-        <span class="ct-prompt" role="status">{{ prompt }}</span>
+        <b v-if="active" class="your-turn">YOUR TURN</b><span class="ct-prompt" role="status">{{ promptText }}</span>
         <span v-if="active && secondsLeft !== null" class="ct-secs" :class="{ hurry: secondsLeft <= 10 }">{{ secondsLeft }}s</span>
         <button v-if="alt" v-focus-ring class="ct-act ct-alt" @click="alt.run()">{{ alt.label }}</button>
         <button v-if="action" v-focus-ring class="ct-act" :disabled="action.disabled" @click="action.run()">{{ action.label }}</button>
@@ -403,7 +421,7 @@ const theme = computed(() => ({
           />
         </div>
         <div class="ct-turn" :class="{ mine: active }">
-          <span class="ct-prompt" role="status">{{ prompt }}</span>
+          <b v-if="active" class="your-turn">YOUR TURN</b><span class="ct-prompt" role="status">{{ promptText }}</span>
           <span v-if="active && secondsLeft !== null" class="ct-secs" :class="{ hurry: secondsLeft <= 10 }">{{ secondsLeft }}s</span>
         </div>
         <div class="ct-buttons">
@@ -420,6 +438,7 @@ const theme = computed(() => ({
 
     <Modal :open="showResult && !!result" :close-on-esc="false" aria-label="Deal result">
       <div v-if="result" class="ct-result">
+        <p v-if="verdict" class="verdict" :class="{ won: iWon }">{{ verdict }}</p>
         <h2>{{ headline }}</h2>
         <p v-if="result.note" class="ct-flash">{{ result.note }}</p>
         <ol>
@@ -451,6 +470,8 @@ const theme = computed(() => ({
       </div>
     </Modal>
 
+    <TableTip v-if="!result" :stuck="active ? stuck : ''" :note="note" :note-key="noteKey" />
+
     <component :is="meta.rules" v-if="showRules" @close="showRules = false" />
   </div>
 </template>
@@ -464,7 +485,7 @@ const theme = computed(() => ({
     linear-gradient(180deg, #12101a, #08070c);
 }
 .ct-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-1); padding: var(--spacing-1) var(--spacing-2); }
-.ct-icon { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.05); color: var(--text-secondary); cursor: pointer; }
+.ct-icon { align-content: center; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.05); color: var(--text-secondary); cursor: pointer; }
 .ct-icon:hover { color: var(--text-primary); }
 .ct-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-base); font-weight: 700; text-align: center; line-height: 1.2; }
 .ct-title span { display: block; font-size: var(--text-xs); font-weight: 500; color: var(--text-secondary); }
@@ -624,4 +645,8 @@ const theme = computed(() => ({
   .ct-buttons { flex-direction: row; }
   .ct--lounge .ct-act { min-height: 32px; }
 }
+.your-turn { font-family: var(--font-display); font-size: var(--text-lg); letter-spacing: 0.12em; color: #00ff66; white-space: nowrap; }
+.verdict { margin: 0; font-family: var(--font-display); font-size: clamp(2rem, 9vw, 3rem); line-height: 1.1; letter-spacing: 0.08em; color: #ff4d5e; }
+.verdict.won { color: #00ff66; }
+.icon-word { display: block; margin-top: 1px; font-size: 9px; font-weight: 700; line-height: 1; letter-spacing: 0.04em; }
 </style>

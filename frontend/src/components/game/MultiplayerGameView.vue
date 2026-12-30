@@ -201,7 +201,7 @@
       @select="handleDrawnWildColorSelect"
     />
 
-    <ZeroTip :card="topCard" />
+    <MercyHints v-if="gameStatus === 'playing'" :card="topCard" :must-draw="mustDraw" />
 
     <!-- Player Select Modal (for Number 7 swap - shows all active opponents) -->
     <PlayerSelectModal
@@ -363,7 +363,7 @@ import HandFan from './HandFan.vue'
 import OpponentChip from './OpponentChip.vue'
 import ColorPickerModal from './ColorPickerModal.vue'
 import PlayerSelectModal from './PlayerSelectModal.vue'
-import ZeroTip from './ZeroTip.vue'
+import MercyHints from './MercyHints.vue'
 import DiscardAllPickerModal from './DiscardAllPickerModal.vue'
 import GameBackground from './GameBackground.vue'
 import SurveillanceBar from './SurveillanceBar.vue'

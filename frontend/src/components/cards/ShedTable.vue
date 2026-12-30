@@ -114,6 +114,13 @@ const prompt = computed(() => {
   return `${nameAt(v.turn)} to play`
 })
 
+const SPECIAL: Record<string, string> = {
+  '2': 'A 2: any card can follow it.',
+  '7': 'A 7: the next card must be 7 or lower.',
+}
+const top = computed(() => g.value.top[g.value.top.length - 1])
+const tip = computed(() => (g.value.show === 'burn' ? 'The pile burns. The same player goes again.' : top.value ? SPECIAL[rankOf(top.value)] ?? '' : ''))
+
 const notes = computed(() => Object.fromEntries(props.view.seats.map(s => {
   const i = props.view.order.indexOf(s.id)
   const v = g.value
@@ -144,7 +151,7 @@ const wide = () => typeof window !== 'undefined' && window.innerWidth >= 700 && 
 <template>
   <CardTable
     game="shed" :view="view" :hand="hand" :playable="playable" :active="mine || swapping" :picked="picked" :marked="[]"
-    :prompt="prompt" :action="action" :notes="notes" :exit-to="exitTo" :fresh="g.phase === 'swap'" :seat-extra="wide() ? 60 : 44"
+    :prompt="prompt" :stuck="mine && g.canTake ? 'No card to play. Tap Pick up.' : ''" :note="tip" :note-key="`${g.show}:${top ?? ''}`" :action="action" :notes="notes" :exit-to="exitTo" :fresh="g.phase === 'swap'" :seat-extra="wide() ? 60 : 44"
     @card="tapHand" @leave="emit('leave')"
   >
     <template #seat="{ seat }">
