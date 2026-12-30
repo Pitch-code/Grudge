@@ -16,7 +16,7 @@ export const LANDING_FAQS: readonly { q: string; a: string; webOnly?: true }[] =
   {
     webOnly: true,
     q: 'Can I play MercyDeck online for free?',
-    a: 'Yes. MercyDeck is free in your browser, with friends or against the computer. It is an independent game, not the official UNO app.',
+    a: 'Yes. MercyDeck costs nothing to play in your browser, with friends or against the computer.',
   },
   {
     q: 'How many players are supported?',
@@ -37,11 +37,6 @@ export const LANDING_FAQS: readonly { q: string; a: string; webOnly?: true }[] =
   {
     q: 'What is the 25-card Mercy Rule?',
     a: 'If a player\'s hand ever reaches 25 or more cards, that player is eliminated from the game. It is the "no mercy" twist that ends runaway hands.',
-  },
-  {
-    webOnly: true,
-    q: 'Is MercyDeck an official UNO or Mattel game?',
-    a: "No. MercyDeck is an independent game. Its ruleset was popularized by Mattel's UNO Show 'Em No Mercy® card game, but this project is not affiliated with, endorsed by, or associated with Mattel or the official UNO brand.",
   },
 ]
 

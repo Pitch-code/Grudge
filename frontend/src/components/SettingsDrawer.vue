@@ -144,15 +144,6 @@
               </button>
             </section>
 
-            <!-- Website only: Apple wants tips in the app to go through in-app purchase -->
-            <section v-if="showSupport" class="settings-section">
-              <h3 class="section-title">KEEP IT FREE</h3>
-              <p class="support-line">I made MercyDeck on my own and pay the server bill myself every month. If it's given you a few good games, a coffee really helps.</p>
-              <a v-focus-ring class="support-badge" :href="SUPPORT_URL" target="_blank" rel="noopener" @click="track('support_tapped', { surface: 'settings' })">
-                <img src="/bmc/button-yellow.png" width="157" height="44" alt="Buy me a coffee (opens in a new tab)" />
-              </a>
-            </section>
-
             <!-- About -->
             <section class="settings-section">
               <h3 class="section-title">ABOUT</h3>
@@ -188,8 +179,6 @@ import { soundEffects } from '../composables/useSoundEffects'
 import { music as musicComposable } from '../composables/useMusic'
 import { disableReminders, enableReminders, reminderKey, reminderNeedsHomeScreen, reminderPermission, remindersOn } from '../composables/useReminders'
 import { markReminderAnswered } from '../utils/reminderAsk'
-import { SUPPORT_URL, showSupport } from '../utils/support'
-import { track } from '../utils/analytics'
 
 const RulesModal = defineAsyncComponent(() => import('./RulesModal.vue'))
 

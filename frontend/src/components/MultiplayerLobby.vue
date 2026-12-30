@@ -329,18 +329,6 @@
           </button>
         </div>
 
-        <!-- Website only (utils/support). Buy Me a Coffee's own button, so
-             players know what it opens; a tile like the ways to play beside it. -->
-        <div v-if="showSupport" class="mode-item support-tile">
-          <span class="mode-text">
-            <span class="mode-name">Hi, I'm <a v-focus-ring class="support-tile-me" href="https://x.com/drunk_vibecoder" aria-label="Ali on X (opens in a new tab)" target="_blank" rel="noopener noreferrer">Ali</a>. I made MercyDeck on my own.</span>
-            <span class="mode-hint support-tile-line">It's free with no ads, and I pay the server bill myself every month. If it's given you a few good games, a coffee helps.</span>
-          </span>
-          <a v-focus-ring class="support-tile-cta" :href="SUPPORT_URL" target="_blank" rel="noopener" @click="track('support_tapped', { surface: 'lobby' })">
-            <img class="support-tile-badge" src="/bmc/button-yellow.png" width="128" height="36" alt="Buy me a coffee (opens in a new tab)" />
-          </a>
-        </div>
-
         <!-- Guest investment hook: streaks and scores die with the guest
              session — the moment they have something to lose is the moment
              an account makes sense. -->
@@ -714,7 +702,6 @@ import { enterRoomUrl } from '../composables/useRoomUrl'
 import { track } from '../utils/analytics'
 import { APP_REVIEW_URL, markRateAskTapped } from '../utils/appStoreAsks'
 import { Capacitor } from '@capacitor/core'
-import { SUPPORT_URL, showSupport } from '../utils/support'
 import { normalizeRoomCode, roomCodeProblem } from '@roomCode'
 import { useBadges } from '../composables/useBadges'
 import Avatar from './Avatar.vue'

@@ -221,9 +221,6 @@
           <button v-else-if="mode === 'sp' || canRematch" class="link-btn" @click="$emit('back-to-lobby')">Back to menu</button>
           <button v-if="isAnonymous && !claimSpotlight" class="link-btn upgrade-link" @click="$emit('upgrade-account')">Save your stats <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" /></button>
         </div>
-        <a v-if="supportAsk" v-focus-ring class="support-badge" :href="SUPPORT_URL" target="_blank" rel="noopener" @click="track('support_tapped', { surface: 'game_over' })">
-          <img src="/bmc/button-black.png" width="157" height="44" alt="Buy me a coffee to keep MercyDeck free (opens in a new tab)" />
-        </a>
       </div>
     </div>
   </Teleport>
@@ -247,7 +244,6 @@ import { markReminderAnswered, markReminderAsked, reminderAskKind } from '../../
 import { APP_STORE_URL } from '../../utils/appUpdate'
 import { APP_REVIEW_URL, isIPhoneBrowser, markAppAskShown, markAppAskTapped, markRateAskShown, markRateAskTapped, noteAppWin, shouldAskForApp, shouldAskToRate } from '../../utils/appStoreAsks'
 import { enableReminders, reminderKey, reminderNeedsHomeScreen, reminderPermission } from '../../composables/useReminders'
-import { SUPPORT_URL, markSupportShown, shouldShowSupportAfterWin } from '../../utils/support'
 
 interface Stats {
   cardsPlayed: number
@@ -348,17 +344,6 @@ onMounted(() => {
     if (!appAsk.value) return
     markAppAskShown(today)
     track('app_ask_shown', { mode: props.mode })
-})
-
-// The coffee link, quiet in the footer row, on one real win a day. The first
-// win belongs to the claim spotlight, and a public table deals on regardless.
-const supportAsk = ref(false)
-onMounted(() => {
-    supportAsk.value = props.isWinner && !props.practice && !props.atTable && !claimSpotlight.value
-        && shouldShowSupportAfterWin(Capacitor.isNativePlatform(), today)
-    if (!supportAsk.value) return
-    markSupportShown(today)
-    track('support_shown', { surface: 'game_over' })
 })
 
 function onAppAskTap() {
