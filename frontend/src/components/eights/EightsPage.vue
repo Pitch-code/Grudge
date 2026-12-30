@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameAbout from '../GameAbout.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ArrowRight, Bot, Check, ChevronRight, Copy, Flame, Hash, Minus, Plus, Share2, ShieldCheck } from 'lucide-vue-next'
 import Avatar from '../Avatar.vue'
@@ -227,6 +228,7 @@ const LENGTHS: { id: Length; name: string }[] = [{ id: 'round', name: 'One round
           <button v-else-if="!score" v-focus-ring class="board-link push" :disabled="busy" @click="playDaily()">Play today's deal <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" /></button>
         </section>
       </div>
+      <GameAbout game="crazy-eights" />
       <SiteFooter />
     </main>
 

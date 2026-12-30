@@ -1,5 +1,7 @@
 <script setup lang="ts">
 /** A classic card game's home, lobby and table, laid out like the Mercy lobby. */
+import GameAbout from '../GameAbout.vue'
+import { GAME_PAGES } from '../../data/gamePages'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ArrowRight, Bot, Check, ChevronRight, Copy, Flame, Hash, Minus, Plus, Share2, ShieldCheck } from 'lucide-vue-next'
 import Avatar from '../Avatar.vue'
@@ -75,7 +77,7 @@ function leaveTable() {
 
 const title = document.title
 onMounted(() => {
-  document.title = `${meta.name} online, free with friends or bots | MercyDeck`
+  document.title = GAME_PAGES[props.game]?.title ?? `${meta.name} | MercyDeck`
   void loadDaily()
 })
 onUnmounted(() => {
@@ -238,6 +240,7 @@ const myName = computed(() => (score.value ? auth.username : null))
           <button v-else-if="!score" v-focus-ring class="board-link push" :disabled="busy" @click="playDaily()">Play today's deal <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" /></button>
         </section>
       </div>
+      <GameAbout :game="game" />
       <SiteFooter />
     </main>
 
