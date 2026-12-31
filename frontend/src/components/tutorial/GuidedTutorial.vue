@@ -225,6 +225,7 @@ figcaption { font-size: 1.1rem; font-weight: 700; }
 .gt :deep(.card-wrapper) { width: var(--card-w) !important; height: calc(var(--card-w) * 1.42) !important; pointer-events: none; }
 .gt :deep(.card-image) { width: 100%; height: 100%; }
 .gt .fan span + span:has(.card-wrapper) { margin-left: 10px; }
+.gt :deep(.draw-label) { font-size: calc(var(--card-w) * 0.15) !important; }
 .hc.glow :deep(.pc) { box-shadow: 0 0 0 3px var(--gold), 0 0 22px 6px var(--gold); }
 
 .glow:not(.hc) { animation: pulse 1.1s ease-in-out infinite; }

@@ -24,6 +24,8 @@
       :alt="cardAlt"
       draggable="false"
     />
+    <!-- The art's upside-down corner makes "+6" read as "9+", so say it in words. -->
+    <span v-if="drawLabel" class="draw-label" aria-hidden="true" :style="{ fontSize: `${Math.round(size.width * 0.14)}px` }">{{ drawLabel }}</span>
   </div>
 </template>
 
@@ -55,6 +57,9 @@ const emit = defineEmits<{
 }>()
 
 const cardUrl = computed(() => getCardImageUrl(props.card))
+const DRAWS: Partial<Record<Card['type'], number>> = { draw2: 2, draw4: 4, draw6: 6, draw10: 10, wildReverseDraw4: 4 }
+const drawLabel = computed(() => (DRAWS[props.card.type] && props.size.width >= 50 ? `Draw ${DRAWS[props.card.type]}` : ''))
+
 const cardAlt = computed(() => {
   if (props.card.color === 'wild') return `Wild ${props.card.type}`
   const value = props.card.value !== undefined ? ` ${props.card.value}` : ''
@@ -222,6 +227,25 @@ const handleHover = () => {
   box-shadow:
     0 0 0 2px var(--card-glow) inset,
     0 0 32px var(--card-glow);
+}
+
+.draw-label {
+  position: absolute;
+  left: 7%;
+  right: 7%; /* wide enough to cover the art's upside-down corner */
+  bottom: 5%;
+  z-index: 2;
+  padding: 0.15em 0;
+  text-align: center;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  color: #fff;
+  font-family: var(--font-body);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* ---------- Interaction states ---------- */

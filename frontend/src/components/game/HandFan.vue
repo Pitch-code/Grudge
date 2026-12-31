@@ -580,11 +580,13 @@ function triggerPileFlash(color: string) {
 }
 
 @media (hover: hover) and (pointer: fine) {
+  /* The slot under the mouse never moves; only the card inside it lifts. A
+     moving slot slid out from under the pointer and bounced up and down. */
   .hand-card-wrapper:hover {
     z-index: 9999 !important;
-    transform: translateY(-40px) scale(1.12) !important;
   }
   .hand-card-wrapper:hover .hand-card {
+    transform: translateY(-24px) scale(1.08) !important;
     box-shadow: 0 18px 28px rgba(0, 0, 0, 0.55);
   }
 }
@@ -594,9 +596,11 @@ function triggerPileFlash(color: string) {
   filter: brightness(0.75);
 }
 
-.hand-card-wrapper.playable-glow:active {
-  transform: translateY(-32px) scale(1.04) !important;
-  transition: transform 0.06s ease-out;
+@media (hover: none), (pointer: coarse) {
+  .hand-card-wrapper.playable-glow:active {
+    transform: translateY(-32px) scale(1.04) !important;
+    transition: transform 0.06s ease-out;
+  }
 }
 
 .playable-glow .hand-card {
@@ -681,8 +685,8 @@ function triggerPileFlash(color: string) {
 .aim-tag {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + var(--spacing-2));
-  transform: translateX(-50%) scale(calc(1 / 1.12));
+  bottom: calc(100% + 40px); /* clears the lifted card */
+  transform: translateX(-50%);
   padding: 4px 14px;
   border-radius: var(--radius-pill);
   border: 1px solid rgba(255, 255, 255, 0.3);

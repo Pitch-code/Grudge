@@ -8,6 +8,7 @@
       </h1>
       <div class="loading-dot" aria-hidden="true"></div>
       <p class="loading-text">INITIALIZING</p>
+      <p class="loading-hint" :style="{ animationDelay: hintDelay }">Shuffling the cards…</p>
     </div>
 
     <!-- Password recovery mode -->
@@ -350,6 +351,8 @@ import {
 import { followWish, setFollowWish, useFollow } from './composables/useFollow'
 import { accountStep, closeAccountModal, openAccountModal, openClaim, type ClaimFrom } from './composables/useAccountModal'
 
+// Counted from the page opening, so the hint doesn't restart when the app takes over.
+const hintDelay = `${Math.max(0, 2000 - performance.now())}ms`
 const authStore = useAuthStore()
 const {
   checked: announcementChecked,
@@ -1124,4 +1127,6 @@ async function sendDareReply() {
   border-color: var(--color-neon-green);
   color: var(--color-neon-green);
 }
+.loading-hint { margin: 8px 0 0; color: #f2cf7e; font-weight: 600; opacity: 0; animation: loading-hint 0.4s ease-out forwards; }
+@keyframes loading-hint { to { opacity: 1; } }
 </style>
