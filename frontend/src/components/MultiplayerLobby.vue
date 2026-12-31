@@ -78,7 +78,7 @@
 
     <div class="lobby-content" :class="{ 'lobby-content--top': !mpStore.currentGame }">
       <GameSwitch v-if="!mpStore.currentGame" current="mercy" />
-      <LessonButton v-if="!mpStore.currentGame" game="mercy" text="▶ New here? Practice lesson" />
+      <LessonButton v-if="!mpStore.currentGame" game="mercy" text="▶ New here? Play the tutorial" />
       <!-- Dead invite/room code: rooms close when everyone leaves, so a stale
            link can never succeed — offer escape hatches instead of a retry trap. -->
       <div v-if="roomEnded" class="room-ended-card" role="alert">

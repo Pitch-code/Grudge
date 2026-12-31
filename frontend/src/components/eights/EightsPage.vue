@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import LessonButton from '../lessons/LessonButton.vue'
+import { isTaught, markTaught, nameAsked } from '../../composables/useFirstVisit'
 import GameAbout from '../GameAbout.vue'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ArrowRight, Bot, Check, ChevronRight, Copy, Flame, Hash, Minus, Plus, Share2, ShieldCheck } from 'lucide-vue-next'
 import Avatar from '../Avatar.vue'
 import Button from '../ui/Button.vue'
@@ -21,6 +22,8 @@ import { siteOrigin } from '../../utils/siteOrigin'
 import { normalizeRoomCode, roomCodeProblem } from '@roomCode'
 import type { Mode } from '../../../../shared/eights/engine'
 import type { Length } from '../../../../shared/eights/table'
+
+const GuidedTutorial = defineAsyncComponent(() => import('../tutorial/GuidedTutorial.vue'))
 
 const { view, nextAt, busy, reconnecting, problem, playSolo, goOnline, leave, deal, setBot, setOptions, atCode, isSolo, goHome, daily, today, todaySave, dailyBoard, dailyStreak, playDaily, loadDaily } = useEights()
 const auth = useAuthStore()
@@ -113,6 +116,7 @@ const LENGTHS: { id: Length; name: string }[] = [{ id: 'round', name: 'One round
   <EightsTable v-if="view && view.status !== 'lobby'" :key="daily ?? view.code" :view="view" @leave="leaveTable" />
 
   <div v-else class="ep">
+    <GuidedTutorial v-if="!isTaught('eights') && nameAsked && !view && !(currentRoute.name === 'eights' && currentRoute.code)" game="eights" @close="markTaught('eights')" />
     <header class="ep-bar">
       <a href="/" class="ep-brand" @click.prevent="navigate({ name: 'home' })"><span>MERCY</span> DECK</a>
       <button v-if="auth.isAuthenticated && !lobby" v-focus-ring class="ep-me" @click="openAccountModal()"><Avatar :uid="auth.user?.id" :name="auth.username" :size="24" /><span>{{ auth.username }}</span></button>
@@ -162,7 +166,7 @@ const LENGTHS: { id: Length; name: string }[] = [{ id: 'round', name: 'One round
       <GameSwitch current="eights" />
       <h1>Crazy Eights</h1>
       <p class="ep-lead">Match the suit or the number. An 8 changes everything. <button v-focus-ring class="ep-inline" @click="showRules = true">How to play</button></p>
-      <LessonButton game="eights" text="▶ Practice lesson" />
+      <LessonButton game="eights" />
       <p v-if="problem" class="ep-problem" role="alert">{{ problem }}</p>
 
       <div class="ep-grid">

@@ -1,16 +1,14 @@
 <script setup lang="ts">
 import { defineAsyncComponent, ref } from 'vue'
 
-const LessonModal = defineAsyncComponent(() => import('./LessonModal.vue'))
-const GinTutorial = defineAsyncComponent(() => import('../tutorial/GinTutorial.vue'))
+const GuidedTutorial = defineAsyncComponent(() => import('../tutorial/GuidedTutorial.vue'))
 defineProps<{ game: string; text?: string }>()
 const open = ref(false)
 </script>
 
 <template>
-  <button v-focus-ring type="button" class="lesson-btn" @click="open = true">{{ game === 'gin' ? '▶ Play the guided tutorial' : text ?? '▶ Try the practice lesson' }}</button>
-  <GinTutorial v-if="open && game === 'gin'" @close="open = false" />
-  <LessonModal v-else-if="open" :game="game" @close="open = false" />
+  <button v-focus-ring type="button" class="lesson-btn" @click="open = true">{{ text ?? '▶ Play the guided tutorial' }}</button>
+  <GuidedTutorial v-if="open" :game="game" @close="open = false" />
 </template>
 
 <style scoped>

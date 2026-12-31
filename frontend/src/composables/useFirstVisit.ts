@@ -8,5 +8,7 @@ export const nameAsked = ref(seen('nameAsked'))
 export const tourSeen = ref(seen('tourSeen'))
 export function markNameAsked() { nameAsked.value = true; remember('nameAsked') }
 export function markTourSeen() { tourSeen.value = true; remember('tourSeen') }
-export const ginTaught = ref(seen('ginTaught'))
-export function markGinTaught() { ginTaught.value = true; remember('ginTaught') }
+/** Games whose tutorial has been offered. */
+const taught = ref(new Set(['eights', 'hearts', 'durak', 'shed', 'gin', 'rummy'].filter(g => seen(`${g}Taught`))))
+export const isTaught = (game: string) => taught.value.has(game)
+export function markTaught(game: string) { taught.value = new Set([...taught.value, game]); remember(`${game}Taught`) }
