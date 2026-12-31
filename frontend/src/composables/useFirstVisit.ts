@@ -8,3 +8,5 @@ export const nameAsked = ref(seen('nameAsked'))
 export const tourSeen = ref(seen('tourSeen'))
 export function markNameAsked() { nameAsked.value = true; remember('nameAsked') }
 export function markTourSeen() { tourSeen.value = true; remember('tourSeen') }
+export const ginTaught = ref(seen('ginTaught'))
+export function markGinTaught() { ginTaught.value = true; remember('ginTaught') }

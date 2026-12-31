@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /** A classic card game's home, lobby and table, laid out like the Mercy lobby. */
 import LessonButton from '../lessons/LessonButton.vue'
+import { ginTaught, markGinTaught, nameAsked } from '../../composables/useFirstVisit'
 import GameAbout from '../GameAbout.vue'
 import { GAME_PAGES } from '../../data/gamePages'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ArrowRight, Bot, Check, ChevronRight, Copy, Flame, Hash, Minus, Plus, Share2, ShieldCheck } from 'lucide-vue-next'
 import Avatar from '../Avatar.vue'
 import Button from '../ui/Button.vue'
@@ -24,6 +25,7 @@ import type { Length } from '../../../../shared/cards/table'
 
 // App.vue keys this page by game, so the game never changes under it.
 const props = defineProps<{ game: string }>()
+const GinTutorial = defineAsyncComponent(() => import('../tutorial/GinTutorial.vue'))
 const meta = META[props.game]!
 const { def, view, nextAt, busy, reconnecting, problem, playSolo, goOnline, leave, deal, setBot, setLength, atCode, isSolo, goHome, daily, today, todaySave, dailyBoard, dailyStreak, playDaily, loadDaily } = useCardGame(props.game)
 const auth = useAuthStore()
@@ -127,6 +129,7 @@ const myName = computed(() => (score.value ? auth.username : null))
   <component :is="meta.table" v-if="view && view.status !== 'lobby'" :key="daily ?? view.code" :view="view" @leave="leaveTable" />
 
   <div v-else class="ep" :style="{ '--accent': meta.theme.accent }">
+    <GinTutorial v-if="game === 'gin' && !ginTaught && nameAsked && !view && !mine()?.code" @close="markGinTaught()" />
     <header class="ep-bar">
       <a href="/" class="ep-brand" @click.prevent="navigate({ name: 'home' })"><span>MERCY</span> DECK</a>
       <button v-if="auth.isAuthenticated && !lobby" v-focus-ring class="ep-me" @click="openAccountModal()"><Avatar :uid="auth.user?.id" :name="auth.username" :size="24" /><span>{{ auth.username }}</span></button>
