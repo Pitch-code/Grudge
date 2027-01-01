@@ -15,7 +15,7 @@ interface HandPeekOptions {
   /** Card count — any change (draw/play/swap) dismisses an in-flight peek. */
   cardCount: Ref<number>
   /** Nearest card index to a client X — used to slide-browse while peeking. */
-  indexAtPoint: (clientX: number) => number
+  indexAtPoint: (clientX: number, clientY: number) => number
   /** Whether the card at index can actually be played right now (turn + rules). */
   canPlayIndex: (index: number) => boolean
   /** Funnel a confirmed play through the host's existing play path. */
@@ -76,7 +76,7 @@ export function useHandPeek(opts: HandPeekOptions) {
     if (phase === 'PRESS_PENDING') {
       dispatch({ type: 'POINTER_MOVE', index: -1, x: e.clientX, y: e.clientY })
     } else if (phase === 'PEEKING') {
-      dispatch({ type: 'POINTER_MOVE', index: opts.indexAtPoint(e.clientX), x: e.clientX, y: e.clientY })
+      dispatch({ type: 'POINTER_MOVE', index: opts.indexAtPoint(e.clientX, e.clientY), x: e.clientX, y: e.clientY })
     }
   }
 

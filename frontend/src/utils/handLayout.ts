@@ -3,7 +3,8 @@
  * height, and how many cards are held, it returns the card size and a slot per
  * card. It has one job: keep every card tappable. When cards can fan within the
  * band with a visible sliver at least SLIVER_MIN wide it fans them; once they
- * can't, it switches to a horizontally scrolled strip with a finger-width step.
+ * can't, an upright phone splits the hand into two rows so every card stays on
+ * screen; anywhere else it becomes a horizontally scrolled strip.
  *
  * No DOM, no Vue, no side effects — the consumer feeds it measured numbers
  * (bandHeight via a ResizeObserver) and renders the slots.
@@ -21,13 +22,15 @@ export interface HandSlot {
   rotate: number // degrees; positive leans right
   arcY: number // downward drop from the arc, px
   zIndex: number
+  lift: number // how far the card's row sits above the bottom, px
 }
 
 export interface HandLayout {
   cardW: number
   cardH: number
   step: number
-  mode: 'fan' | 'scroll'
+  mode: 'fan' | 'scroll' | 'rows'
+  rowLift: number // height of the upper row above the lower one, px (0 for one row)
   slots: HandSlot[]
 }
 
@@ -39,6 +42,32 @@ const EDGE_PAD = 12 // breathing room at each end of the fan
 const COMFORT_RATIO = 0.66 // fanned cards show ~2/3 of themselves
 const SCROLL_STEP = 44 // finger-width step once scrolling
 const BAND_PAD = 12 // vertical slack kept inside the band
+const PHONE_MAX_W = 700
+const SQUEEZE_MAX = 9 // a hand this small stays in one row on a narrow phone
+const SQUEEZE_SLIVER = 32
+const ROWS_MIN_BAND = 150 // a sideways phone is too short for two rows
+const ROW_SHOW = 0.62 // how much of the upper row's height stays visible
+const ROWS_W_MAX = 60
+const ROWS_W_MIN = 44
+const ROWS_PAD = 38 // padding and lift room above and below the rows
+
+/** Two centred rows: every card on screen, the lower row overlapping the upper. */
+function twoRows(viewportWidth: number, bandHeight: number, n: number): HandLayout {
+  const byBand = (bandHeight - ROWS_PAD) / (1 + ROW_SHOW) / CARD_ASPECT
+  const cardW = Math.floor(clamp(byBand, ROWS_W_MIN, ROWS_W_MAX))
+  const cardH = Math.round(cardW * CARD_ASPECT)
+  const rowLift = Math.round(cardH * ROW_SHOW)
+  const top = Math.ceil(n / 2)
+  const step = Math.min((viewportWidth - EDGE_PAD * 2 - cardW) / (top - 1), cardW * 0.8)
+  const slots: HandSlot[] = Array.from({ length: n }, (_, i) => {
+    const upper = i < top
+    const column = upper ? i : i - top
+    // The shorter lower row sits centred under the upper one.
+    const inset = upper ? 0 : ((top - (n - top)) * step) / 2
+    return { x: inset + column * step, rotate: 0, arcY: 0, zIndex: i, lift: upper ? rowLift : 0 }
+  })
+  return { cardW, cardH, step, mode: 'rows', rowLift, slots }
+}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
@@ -66,7 +95,8 @@ export function computeHandLayout(input: HandLayoutInput): HandLayout {
       cardH,
       step: 0,
       mode: 'fan',
-      slots: n === 1 ? [{ x: 0, rotate: 0, arcY: 0, zIndex: 0 }] : []
+      rowLift: 0,
+      slots: n === 1 ? [{ x: 0, rotate: 0, arcY: 0, zIndex: 0, lift: 0 }] : []
     }
   }
 
@@ -75,7 +105,13 @@ export function computeHandLayout(input: HandLayoutInput): HandLayout {
   // Step that would spread the whole hand edge-to-edge within the band.
   const stepToFit = (available - cardW) / (n - 1)
 
-  const mode: 'fan' | 'scroll' = stepToFit >= sliverMin ? 'fan' : 'scroll'
+  const onPhone = pointerCoarse && viewportWidth < PHONE_MAX_W && bandHeight >= ROWS_MIN_BAND
+  const squeeze = onPhone && n <= SQUEEZE_MAX && stepToFit >= SQUEEZE_SLIVER
+  const mode: 'fan' | 'scroll' = stepToFit >= sliverMin || squeeze ? 'fan' : 'scroll'
+  if (mode === 'scroll' && onPhone) {
+    return twoRows(viewportWidth, bandHeight, n)
+  }
+
   // Fan: never wider than a small overlap; when it must, tighten to stepToFit.
   // Scroll: fixed finger-width step, let the strip overflow and scroll.
   const step = mode === 'fan' ? Math.min(stepToFit, cardW * COMFORT_RATIO) : SCROLL_STEP
@@ -91,9 +127,10 @@ export function computeHandLayout(input: HandLayoutInput): HandLayout {
       x: i * step,
       rotate: mode === 'fan' ? fromMid * rotatePerStep : 0,
       arcY: mode === 'fan' ? Math.abs(fromMid) * cardW * 0.03 : 0,
-      zIndex: i
+      zIndex: i,
+      lift: 0
     }
   })
 
-  return { cardW, cardH, step, mode, slots }
+  return { cardW, cardH, step, mode, rowLift: 0, slots }
 }

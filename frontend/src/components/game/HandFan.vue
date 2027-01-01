@@ -8,8 +8,9 @@
     <div class="hand-scroller" :class="{ scroll: layout.mode === 'scroll' }">
       <div
         class="hand-strip"
+        :class="{ rows: layout.mode === 'rows', dense: layout.mode === 'rows' && layout.step < layout.cardW * 0.75 }"
         ref="handContainer"
-        :style="{ width: stripWidth + 'px', height: layout.cardH + 'px' }"
+        :style="{ width: stripWidth + 'px', height: layout.cardH + layout.rowLift + 'px' }"
         @pointermove="peek.onPointerMove"
         @pointerup="peek.onPointerUp"
         @pointercancel="peek.onPointerCancel"
@@ -62,7 +63,7 @@
 
     <!-- Lifted preview lives OUTSIDE the scroller so overflow can't clip it. -->
     <Transition name="peek">
-      <div v-if="previewCard" class="peek-overlay" :class="{ 'peek-static': motionReduced }">
+      <div v-if="previewCard" class="peek-overlay" :class="{ 'peek-static': motionReduced, 'above-rows': layout.mode === 'rows' }">
         <div
           ref="peekPreviewEl"
           class="peek-preview"
@@ -152,7 +153,7 @@ const layout = computed(() =>
 const stripWidth = computed(() => {
   const { slots, cardW } = layout.value
   if (slots.length === 0) return cardW
-  return slots[slots.length - 1]!.x + cardW
+  return Math.max(...slots.map(s => s.x)) + cardW
 })
 
 function slotStyle(index: number) {
@@ -161,7 +162,7 @@ function slotStyle(index: number) {
   return {
     position: 'absolute' as const,
     left: `${s.x}px`,
-    bottom: '0px',
+    bottom: `${s.lift}px`,
     width: `${layout.value.cardW}px`,
     height: `${layout.value.cardH}px`,
     transform: `translateY(${s.arcY}px) rotate(${s.rotate}deg)`,
@@ -288,12 +289,16 @@ function canPlayIndex(index: number): boolean {
 
 // Nearest card centre to the finger — cards overlap, so containment is
 // ambiguous; closest centre is the honest pick for slide-to-browse.
-function indexAtPoint(clientX: number): number {
+function indexAtPoint(clientX: number, clientY: number): number {
+  // With two rows, the finger's height picks the row before its x picks a card.
+  const { mode, slots, cardH } = layout.value
+  const floor = handContainer.value?.getBoundingClientRect().bottom ?? 0
+  const upper = clientY < floor - cardH
   let best = clampedFocus.value
   let bestDist = Infinity
   props.cards.forEach((card, i) => {
     const el = cardRefs.value.get(card.id)
-    if (!el) return
+    if (!el || (mode === 'rows' && (slots[i]?.lift ?? 0) > 0 !== upper)) return
     const r = el.getBoundingClientRect()
     const d = Math.abs((r.left + r.right) / 2 - clientX)
     if (d < bestDist) { bestDist = d; best = i }
@@ -558,6 +563,27 @@ function triggerPileFlash(color: string) {
   flex-shrink: 0;
 }
 
+/* A big hand on a phone: two rows on a gold-edged tray. */
+.hand-strip.rows {
+  z-index: 0;
+}
+.hand-strip.rows::before {
+  content: "";
+  position: absolute;
+  inset: -8px -7px -4px;
+  z-index: -1;
+  border-radius: 16px;
+  border: 1px solid rgba(242, 207, 126, 0.5);
+  background: linear-gradient(180deg, rgba(242, 207, 126, 0.16), rgba(10, 8, 6, 0.8) 45%);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 236, 190, 0.25);
+  pointer-events: none;
+}
+
+/* Packed tight, a "Draw 6" label would be cut in half; holding the card shows it. */
+.hand-strip.dense :deep(.draw-label) {
+  display: none;
+}
+
 .hand-card-wrapper {
   transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s ease-out;
   cursor: pointer;
@@ -651,6 +677,10 @@ function triggerPileFlash(color: string) {
   justify-content: center;
   pointer-events: none;
   z-index: 50;
+}
+
+.peek-overlay.above-rows {
+  bottom: 100%; /* clear of the upper row */
 }
 
 .peek-preview {

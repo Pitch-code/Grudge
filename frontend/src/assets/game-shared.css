@@ -38,6 +38,13 @@
   overflow: hidden;
 }
 
+/* A phone hand in two rows needs a taller band. */
+@media (min-height: 601px) {
+  .game-view:has(.hand-strip.rows) {
+    --hand-band-h: clamp(176px, 27dvh, 230px);
+  }
+}
+
 /* The flying-clone mount point must not consume a grid row — it only hosts
    position:fixed clones. */
 .animation-layer {
