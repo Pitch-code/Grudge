@@ -531,8 +531,8 @@ const theme = computed(() => ({
 .ct-hand { position: relative; flex: none; margin: 0 auto; }
 .ct-card { position: absolute; top: 16px; padding: 0; border: none; border-radius: var(--radius-md); background: none; cursor: pointer; transform-origin: 50% 120%; transform: translateY(var(--drop)) rotate(var(--rot)); transition: transform var(--duration-snap) var(--ease-snap), left var(--duration-soft) var(--ease-strut), filter var(--duration-snap) var(--ease-snap); }
 .ct-fill { display: block; }
-.ct-card.can { transform: translateY(calc(var(--drop) - 9px)) rotate(var(--rot)); }
-.ct-card.picked { transform: translateY(calc(var(--drop) - 20px)) rotate(var(--rot)); }
+.ct-card.can { transform: translateY(calc(var(--drop) - 14px)) rotate(var(--rot)); }
+.ct-card.picked { transform: translateY(calc(var(--drop) - 22px)) rotate(var(--rot)); }
 .ct-card.cannot { filter: brightness(0.5); }
 .ct-card.picked :deep(.pc), .ct-card.marked :deep(.pc) { box-shadow: 0 0 0 3px var(--accent), 0 0 16px var(--accent); }
 .ct-card.no { animation: no 0.3s; }
@@ -565,7 +565,7 @@ const theme = computed(() => ({
   .ct-face svg { width: 16px; height: 16px; }
   .ct-name, .ct-note { max-width: 96px; margin: 0; }
   .ct-turn { min-height: 34px; margin-bottom: var(--spacing-1); }
-  .ct-card.picked { transform: translateY(calc(var(--drop) - 14px)) rotate(var(--rot)); }
+  .ct-card.picked { transform: translateY(calc(var(--drop) - 20px)) rotate(var(--rot)); }
   .ct-act { min-height: 34px; }
   .ct-me { padding-bottom: env(safe-area-inset-bottom); }
 }

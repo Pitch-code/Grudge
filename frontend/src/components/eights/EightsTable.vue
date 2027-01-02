@@ -522,12 +522,12 @@ function askLeave() {
 .et-row { position: relative; height: calc(var(--card-w) * 1.42); margin: 0 auto; }
 .et-row + .et-row { margin-top: calc(var(--card-w) * -0.62); }
 .et-card { position: absolute; top: 0; padding: 0; background: none; border: none; border-radius: var(--radius-md); cursor: pointer; transition: transform var(--duration-snap) var(--ease-snap), left var(--duration-soft) var(--ease-strut), filter var(--duration-snap) var(--ease-snap); }
-.et-card.can { transform: translateY(-10px); }
+.et-card.can { transform: translateY(-16px); }
 .et-card.cannot { filter: brightness(0.62); cursor: default; }
 .et-card.coming { visibility: hidden; }
 .et-card.no { animation: no 300ms var(--ease-soft); }
 @keyframes no { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
-@media (hover: hover) { .et-card.can:hover { transform: translateY(-18px); } }
+@media (hover: hover) { .et-card.can:hover { transform: translateY(-22px); } }
 
 .et-net { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: var(--z-toast); width: max-content; max-width: 90vw; padding: var(--spacing-2) var(--spacing-4); border-radius: var(--radius-pill); background: var(--surface-metal); font-size: var(--text-sm); }
 

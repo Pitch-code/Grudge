@@ -549,7 +549,7 @@ function triggerPileFlash(color: string) {
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   touch-action: pan-x;
-  padding: 0 var(--spacing-3);
+  padding: 22px var(--spacing-3) 0;
   /* Fade the horizontal edges so clipped cards read as "more off-screen"
      rather than hard-cut. Vertical stays full-alpha so hover/arc lifts aren't
      touched. Scroll mode only — a fitted fan needs no cue. */
@@ -627,6 +627,17 @@ function triggerPileFlash(color: string) {
     transform: translateY(-32px) scale(1.04) !important;
     transition: transform 0.06s ease-out;
   }
+}
+
+/* The cards you can play stand up out of the hand. Only the card inside its
+   slot moves, so taps and the held preview still line up. */
+.playable-glow .hand-card {
+  transform: translateY(-18px);
+  transition: transform 0.2s ease-out;
+}
+/* Two rows sit close together: a smaller step keeps the top row readable. */
+.hand-strip.rows .playable-glow .hand-card {
+  transform: translateY(-10px);
 }
 
 .playable-glow .hand-card {
