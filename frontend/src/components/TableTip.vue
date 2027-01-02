@@ -11,8 +11,8 @@ const props = defineProps<{
   /** Shown for a few seconds each time `noteKey` changes. */
   note?: string
   noteKey?: string | number | null
-  /** Sits just above the hand, for a table whose top line is already in use. */
-  low?: boolean
+  /** Stays where it is put instead of floating at the top of the screen. */
+  inline?: boolean
 }>()
 
 const flash = ref('')
@@ -28,8 +28,8 @@ onUnmounted(() => clearTimeout(timer))
 </script>
 
 <template>
-  <Teleport to="body">
-    <div class="table-tip-box" :class="{ low }" aria-live="polite">
+  <Teleport to="body" :disabled="inline">
+    <div class="table-tip-box" :class="{ inline }" aria-live="polite">
       <p v-if="flash" class="table-tip">{{ flash }}</p>
       <p v-if="stuck" class="table-tip stuck">{{ stuck }}</p>
     </div>
@@ -38,7 +38,7 @@ onUnmounted(() => clearTimeout(timer))
 
 <style scoped>
 .table-tip-box { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 2100; width: min(360px, calc(100vw - 20px)); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
-.table-tip-box.low { top: auto; bottom: calc(128px + env(safe-area-inset-bottom)); }
+.table-tip-box.inline { position: static; transform: none; width: 100%; }
 .table-tip { margin: 0; padding: 8px 14px; text-align: center; font-family: var(--font-body); font-size: var(--text-sm); font-weight: 700; line-height: 1.35; color: #fff; background: rgba(12, 12, 14, 0.95); border: 1px solid #ffd257; border-radius: var(--radius-md); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6); }
 .table-tip.stuck { color: #1a1200; background: #ffd257; font-size: var(--text-base); }
 </style>

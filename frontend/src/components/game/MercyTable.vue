@@ -58,19 +58,49 @@ const arrows = computed(() => {
   const ph = h - p.top - p.bottom
   const cx = p.left + pw / 2
   const cy = p.top + ph / 2 - 6
-  const rx = Math.max(96, Math.min(pw / 2 - 10, 215))
-  const ry = Math.max(56, Math.min(ph / 2 - 18, 150))
-  const at = (deg: number) => {
+  const rx = Math.max(100, Math.min(pw / 2 - 12, 290))
+  const ry = Math.max(60, Math.min(ph / 2 - 14, 190))
+  // Half the ribbon's width at its thick end: slimmer on a phone.
+  const half = Math.max(8, Math.min(rx * 0.055, 14))
+  const point = (deg: number, off: number) => {
     const t = (deg * Math.PI) / 180
-    return { x: rx * Math.cos(t), y: ry * Math.sin(t), tx: -rx * Math.sin(t), ty: ry * Math.cos(t) }
+    const nx = ry * Math.cos(t)
+    const ny = rx * Math.sin(t)
+    const len = Math.hypot(nx, ny)
+    return `${(rx * Math.cos(t) + (off * nx) / len).toFixed(1)} ${(ry * Math.sin(t) + (off * ny) / len).toFixed(1)}`
   }
-  const arcs = [[-52, 44], [128, 224]].map(([from, to]) => {
-    const a = at(from!)
-    const b = at(to!)
-    const angle = (Math.atan2(b.ty, b.tx) * 180) / Math.PI
-    return { path: `M ${a.x} ${a.y} A ${rx} ${ry} 0 0 1 ${b.x} ${b.y}`, head: `translate(${b.x} ${b.y}) rotate(${angle})` }
+  const arcs = [[-56, 40], [124, 220]].map(([from, to]) => {
+    const steps = 24
+    const angles = Array.from({ length: steps + 1 }, (_, i) => from! + ((to! - from!) * i) / steps)
+    // A ribbon that grows from a fine tail into the arrowhead.
+    const width = (i: number) => 1 + (half - 1) * (i / steps)
+    const outer = angles.map((d, i) => point(d, width(i)))
+    const inner = angles.map((d, i) => point(d, -width(i))).reverse()
+    const t = (to! * Math.PI) / 180
+    const angle = (Math.atan2(ry * Math.cos(t), -rx * Math.sin(t)) * 180) / Math.PI
+    return {
+      ribbon: `M ${[...outer, ...inner].join(' L ')} Z`,
+      line: `M ${angles.map(d => point(d, 0)).join(' L ')}`,
+      head: `translate(${point(to!, 0)}) rotate(${angle}) scale(${(half / 10).toFixed(2)})`,
+    }
   })
-  return { cx, cy, arcs }
+  return { cx, cy, arcs, right: cx + rx + half * 3 }
+})
+/** Where the line about the last card goes: wherever this screen has bare felt. */
+const tip = computed(() => {
+  const { w, h } = size.value
+  const a = arrows.value
+  const place = (left: number, top: number, width: number, transform: string) =>
+    ({ left: `${Math.round(left)}px`, top: `${Math.round(top)}px`, width: `${Math.round(width)}px`, transform })
+  // Wide screens: beside the right-hand arrow, short of the seats at the edge.
+  const beside = w - a.right - 140
+  if (beside >= 190 && h >= 300) return place(a.right + 12, a.cy, Math.min(300, beside), 'translateY(-50%)')
+  // A phone on its side: the corner above the table, next to YOUR TURN.
+  if (h < 300 && w >= 600) return place(w - 8, -40, Math.min(300, w / 2 - 96), 'translateX(-100%)')
+  // A tall phone: between the counters and your own name plate.
+  if (h >= 420) return place(a.cx, h - 46, Math.min(340, w - 20), 'translate(-50%, -100%)')
+  // A small phone: over the top seat, so no card is covered.
+  return place(a.cx, 6, Math.min(340, w - 20), 'translateX(-50%)')
 })
 function fan(n: number) {
   const count = Math.min(6, Math.max(0, n))
@@ -83,17 +113,32 @@ function fan(n: number) {
     <div class="mt-board" aria-hidden="true"><div class="mt-cloth" /></div>
 
     <svg class="mt-arrows" :class="{ reversed: direction === -1 }" aria-hidden="true">
+      <defs>
+        <linearGradient id="mt-gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff3c4" />
+          <stop offset="0.45" stop-color="#ffc93c" />
+          <stop offset="1" stop-color="#c9820f" />
+        </linearGradient>
+      </defs>
       <g :transform="`translate(${arrows.cx} ${arrows.cy}) scale(${direction === -1 ? -1 : 1} 1)`">
-        <template v-for="(a, i) in arrows.arcs" :key="i">
-          <path class="mt-arc" :d="a.path" />
-          <path class="mt-flow" :d="a.path" />
-          <path class="mt-head" d="M -4 -13 L 18 0 L -4 13 Z" :transform="a.head" />
-        </template>
+        <g v-for="(a, i) in arrows.arcs" :key="i" class="mt-arrow">
+          <path class="mt-arc" :d="a.ribbon" />
+          <path class="mt-flow" :d="a.line" />
+          <g :transform="a.head">
+            <path class="mt-head" d="M -8 -21 L 28 0 L -8 21 L 1 0 Z" />
+            <path class="mt-shine" d="M -3 -13 L 19 0 L 5 0 Z" />
+          </g>
+        </g>
       </g>
     </svg>
     <span class="mt-sr" role="status">Play goes {{ direction === -1 ? 'anticlockwise' : 'clockwise' }}</span>
 
     <slot />
+
+    <!-- A short line about the last card, kept clear of every hand of cards. -->
+    <div class="mt-tip" :style="tip">
+      <slot name="tip" />
+    </div>
 
     <div
       v-for="(p, i) in places" :key="p.id ?? 'more'" class="mt-seat" :class="{ turn: p.id && p.id === currentId }"
@@ -130,10 +175,14 @@ function fan(n: number) {
 
 .mt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mt-arrows { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.mt-arc { fill: none; stroke: rgba(255, 196, 64, 0.5); stroke-width: 9; stroke-linecap: round; }
-.mt-flow { fill: none; stroke: #ffe9a3; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 3 19; animation: mt-flow 0.9s linear infinite; }
-.mt-head { fill: #ffd257; stroke: #6d4210; stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(255, 196, 64, 0.8)); }
-@keyframes mt-flow { to { stroke-dashoffset: -22; } }
+.mt-arrow { filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 9px rgba(255, 190, 50, 0.55)); }
+.mt-arc { fill: url(#mt-gold); stroke: #6d4210; stroke-width: 1.5; stroke-linejoin: round; }
+.mt-flow { fill: none; stroke: #fffdf2; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 23; opacity: 0.9; animation: mt-flow 0.9s linear infinite; }
+.mt-head { fill: url(#mt-gold); stroke: #6d4210; stroke-width: 1.6; stroke-linejoin: round; }
+.mt-shine { fill: rgba(255, 255, 255, 0.55); }
+@keyframes mt-flow { to { stroke-dashoffset: -24; } }
+
+.mt-tip { position: absolute; z-index: 20; pointer-events: none; }
 
 /* The piles fill the whole table area and keep clear of the seats with padding. */
 .mt :deep(.battle-pit) { position: absolute; inset: 0; padding: var(--pit-top) var(--pit-right) var(--pit-bottom) var(--pit-left); gap: var(--spacing-2); overflow: visible; }

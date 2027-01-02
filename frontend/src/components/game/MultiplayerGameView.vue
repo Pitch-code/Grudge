@@ -103,6 +103,9 @@
           @kick="requestKick(id, playerName(id))"
         />
       </template>
+      <template #tip>
+        <MercyHints v-if="gameStatus === 'playing'" :card="topCard" :must-draw="mustDraw" />
+      </template>
     </MercyTable>
 
     <!-- My Hand -->
@@ -201,7 +204,6 @@
       @select="handleDrawnWildColorSelect"
     />
 
-    <MercyHints v-if="gameStatus === 'playing'" :card="topCard" :must-draw="mustDraw" />
 
     <!-- Player Select Modal (for Number 7 swap - shows all active opponents) -->
     <PlayerSelectModal

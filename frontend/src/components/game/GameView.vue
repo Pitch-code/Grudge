@@ -94,6 +94,9 @@
           :is-eliminated="seatPlayer(id)?.isEliminated"
         />
       </template>
+      <template #tip>
+        <MercyHints v-if="store.gameState !== 'GAME_OVER'" :card="store.topCard" :must-draw="isMyTurn && !store.isDealing && store.turnState === 'WAITING_FOR_ACTION' && store.drawStack === 0 && !!myPlayer && !myPlayer.hand.some(canPlayFromHand)" />
+      </template>
     </MercyTable>
 
     <!-- Player Cards (rendered LAST so they're on top of everything) -->
@@ -169,7 +172,6 @@
       @select="handleWildColorSelect"
     />
 
-    <MercyHints v-if="store.gameState !== 'GAME_OVER'" :card="store.topCard" :must-draw="isMyTurn && !store.isDealing && store.turnState === 'WAITING_FOR_ACTION' && store.drawStack === 0 && !!myPlayer && !myPlayer.hand.some(canPlayFromHand)" />
 
     <PlayerSelectModal
       v-if="store.turnState === 'CHOOSING_PLAYER_TO_SWAP' && isMyTurn"

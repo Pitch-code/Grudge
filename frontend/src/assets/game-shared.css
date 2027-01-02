@@ -1086,7 +1086,8 @@ body.fx-ko-desat .game-view {
   top: 100%;
   left: 50%;
   transform: translateX(-50%);
-  margin-top: var(--spacing-2);
+  /* Clear of the deck's "137 left" plate, which hangs just below the pile. */
+  margin-top: 18px;
   white-space: nowrap;
   pointer-events: none;
   font-family: var(--font-mono);

@@ -31,5 +31,5 @@ const note = computed(() => {
 </script>
 
 <template>
-  <TableTip low :note="note" :note-key="card?.id ?? null" :stuck="mustDraw ? 'No card to play. Tap the deck to draw.' : ''" />
+  <TableTip inline :note="note" :note-key="card?.id ?? null" :stuck="mustDraw ? 'No card to play. Tap the deck to draw.' : ''" />
 </template>
